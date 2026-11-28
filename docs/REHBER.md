@@ -1,0 +1,427 @@
+# gel: Proje Rehberi
+
+> Bu rehber projenin tamamını tek yerde anlatır: neyi yaptık, hangi koda bakmalı, nasıl kullanılır,
+> nasıl test edilir. **Her adım bitince güncellenir** (en alttaki "Güncelleme günlüğü"ne bakın).
+> Adımların ayrıntılı anlatımı `StepN\ADIM-N.md` dosyalarında; bu rehber onların haritası.
+
+**Son güncelleme:** 28 Kasım 2026 · **Sürüm:** gel 0.5.0 · **Durum:** 10 adımın 5'i bitti · **Test:** 78/78
+
+---
+
+## İçindekiler
+
+1. [gel nedir](#1-gel-nedir)
+2. [Durum: 10 adım](#2-durum-10-adım)
+3. [Klasör düzeni](#3-klasör-düzeni)
+4. [Kurulum (Windows)](#4-kurulum-windows)
+5. [Kullanım: bütün komutlar](#5-kullanım-bütün-komutlar)
+6. [Baştan sona bir deneme](#6-baştan-sona-bir-deneme)
+7. [Kod haritası: hangi dosya ne yapar](#7-kod-haritası-hangi-dosya-ne-yapar)
+8. [Adım adım ne yaptık, nereye bakmalı](#8-adım-adım-ne-yaptık-nereye-bakmalı)
+9. [Test etme](#9-test-etme)
+10. [Sık karşılaşılan sorunlar](#10-sık-karşılaşılan-sorunlar)
+11. [Yeni komut ekleme kuralı](#11-yeni-komut-ekleme-kuralı)
+12. [Sıradaki adımlar](#12-sıradaki-adımlar)
+13. [Güncelleme günlüğü](#13-güncelleme-günlüğü)
+
+---
+
+## 1. gel nedir
+
+gel, Python ile yazılmış küçük bir git. İleri programlama dersi için 4 kişilik ekip projesi.
+
+- **Dosya formatı gerçek git ile birebir aynı.** Sadece klasörün adı `.git` değil `.gel`.
+  Bu sayede gel'in yazdığı her şeyi gerçek git'e okutup doğruluğunu kontrol edebiliyoruz:
+  `git --git-dir=.gel log`.
+- **Sadece Python standart kütüphanesi** (zlib, hashlib, argparse, configparser). Kurulacak paket yok.
+- **Kaynaklar:** [WYAG (Write yourself a Git)](https://wyag.thb.lt/) kodun iskeleti,
+  [video](https://www.youtube.com/watch?v=g2cfjDENSyw) özellikle branch/checkout için.
+- **Kapsam:** yerel komutlar (init, add, commit, log, status, branch, checkout), uzak depo olarak
+  başka bir klasör (push/fetch/pull) ve commit mesajı öneren küçük bir ML modeli (`commit --suggest`).
+  Ayrıntı: [kapsam dokümanı](https://claude.ai/artifact/LLiDjwVfT8wvtbKm7JEvAx),
+  [roadmap](https://claude.ai/artifact/Ck1PmMEgJwVnfz8fqFykb2).
+- **GitHub:** `mycurabaz-pixel/Gel-Mini-Git-` (dal `main`). Dokümanlar repoda `docs/` altında.
+
+## 2. Durum: 10 adım
+
+| # | Ne | Komutlar | Sahibi | Durum | Ana dosya | Test dosyası |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | CLI iskeleti, depo | `init` | Kişi 1 | ✅ | `repository.py`, `cli.py` | `test_init.py` (8) |
+| 2 | Object deposu | `hash-object`, `cat-file` | Kişi 1 | ✅ | `objects.py` | `test_objects.py` (16) |
+| 3 | Commit objesi, geçmiş | `log` | Kişi 3 | ✅ | `commits.py` | `test_log.py` (18) |
+| 4 | Tree objesi | `ls-tree` | Kişi 1 | ✅ | `trees.py` | `test_tree.py` (16) |
+| 5 | Ref'ler, isim çözme | `rev-parse`, `show-ref` | Kişi 3 | ✅ | `refs.py` | `test_refs.py` (20) |
+| 6 | Index okuma | `ls-files` | Kişi 2 | ⏳ | — | — |
+| 7 | Index yazma, commit | `add`, `commit -m` | Kişi 2 + 3 | ⏳ | — | — |
+| 8 | Durum | `status` | Kişi 2 | ⏳ | — | — |
+| 9 | Dallar | `branch` | Kişi 3 | ⏳ | — | — |
+| 10 | Dal değiştirme | `checkout` | Kişi 3 | ⏳ | — | — |
+
+Sonra: Kişi 4'ün `remote add`, `fetch`, `push`, `pull` işleri ve Kişi 2'nin `commit --suggest` (ML) işi.
+
+**Takvim kapıları:** 29 Kas (adım 1–2) ✅ · 3 Ara (`init → add → commit → log` zinciri, adım 3,4,6,7) ·
+6 Ara (yerel çekirdek tamam, adım 5,8,9,10) · 9 Ara push/pull · 10 Ara kod dondurma · 12 Ara teslim.
+
+Kimin neyi beklediği: `Step2\BAGIMLILIKLAR.md`.
+
+## 3. Klasör düzeni
+
+```
+D:\GelMiniGit\
+├── REHBER.md         ← bu dosya
+├── gel\              ← ASIL PROGRAM. Her adımda burası güncellenir.
+│   ├── .venv\        Python sanal ortamı (git'e girmez)
+│   ├── gel\          kaynak kod (Python paketi)
+│   ├── tests\        otomatik testler
+│   └── pyproject.toml  `pip install -e .` ile `gel` komutunu kurar
+├── Step1\ ... Step5\ ← her adımın anlatımı (ADIM-N.md) ve o anki kodun zip'i
+├── Denemeler\        ← elle deneme depoları (deneme2, deneme3, ...)
+└── _repo\            ← GitHub'a push edilen kopya (dokunmayın, push thread'i yönetiyor)
+```
+
+Bir gel deposunun içi (`gel init` sonrası):
+
+```
+proje\
+├── a.txt              çalışma klasörü: sizin dosyalarınız
+└── .gel\
+    ├── HEAD           "ref: refs/heads/main"   hangi daldayız
+    ├── config         [core] ayarları, ileride [remote "origin"]
+    ├── description
+    ├── info\exclude   ".gel/"  (git kendi klasörümüzü dosya sanmasın)
+    ├── objects\       bütün içerik: blob, tree, commit, tag (zlib'li)
+    │   └── e9\95d8e1...    SHA'nın ilk 2 harfi klasör, kalanı dosya adı
+    ├── refs\
+    │   ├── heads\main      dalın gösterdiği commit SHA'sı
+    │   └── tags\v1.0
+    ├── packed-refs    (varsa) git gc sonrası ref'ler tek dosyada
+    └── index          (adım 6–7) staging alanı
+```
+
+## 4. Kurulum (Windows)
+
+Gereken: Python 3.10+ (sizde 3.14, komut `py`) ve testler için git.
+
+İlk kez (bir kere):
+
+```powershell
+cd D:\GelMiniGit\gel
+py -m venv .venv
+.venv\Scripts\activate
+pip install -e .
+```
+
+Her yeni terminalde:
+
+```powershell
+cd D:\GelMiniGit\gel
+.venv\Scripts\activate        # satır başında (.venv) görünmeli
+gel --version                 # gel 0.5.0
+```
+
+`pip install -e .` bir kere yeterli: `-e` ("editable") sayesinde `gel` komutu doğrudan
+`D:\GelMiniGit\gel\gel\` içindeki kodu çalıştırır. Kod değişince tekrar kurmaya gerek yok.
+
+## 5. Kullanım: bütün komutlar
+
+Bütün komutlar (init hariç) bir gel deposunun içinde ya da herhangi bir alt klasöründe çalışır;
+gel yukarı doğru `.gel` klasörünü arar. `gel --help` ve `gel <komut> --help` yardım verir.
+
+| Komut | Ne yapar | Örnek | Adım |
+| --- | --- | --- | --- |
+| `gel init [klasör]` | Boş depo kurar | `gel init D:\GelMiniGit\Denemeler\d1` | 1 |
+| `gel hash-object [-w] [-t tür] dosya` | Dosyanın SHA'sını hesaplar; `-w` ile depoya yazar | `gel hash-object -w a.txt` | 2 |
+| `gel cat-file tür obje` | Objenin içeriğini basar | `gel cat-file blob e995d8e` | 2 |
+| `gel log [--oneline] [commit]` | Geçmişi listeler (varsayılan HEAD) | `gel log --oneline yan` | 3 |
+| `gel ls-tree [-r] tree-ish` | Bir tree'nin içeriği; `-r` alt klasörler dahil | `gel ls-tree -r HEAD` | 4 |
+| `gel rev-parse [--type tür] isim...` | İsmi tam SHA'ya çevirir | `gel rev-parse HEAD "v1.0^{commit}"` | 5 |
+| `gel show-ref [--heads] [--tags]` | Bütün dallar ve etiketler | `gel show-ref --tags` | 5 |
+
+**İsim yazabileceğiniz her yerde** (cat-file, log, ls-tree, rev-parse) şunlar geçerli:
+tam SHA, en az 4 harflik kısa SHA, `HEAD`, dal adı (`main`), etiket (`v1.0`), uzak dal (`origin/main`),
+tam ref (`refs/heads/main`). `rev-parse`'ta ayrıca `isim^{tree}` / `isim^{commit}`.
+PowerShell'de `{}` içeren isimleri tırnağa alın: `"HEAD^{tree}"`.
+
+**Henüz olmayanlar:** `add`, `commit`, `status`, `branch`, `checkout` (adım 6–10). O yüzden
+denemelerde commit'leri şimdilik gerçek git ile atıyoruz (aşağıdaki bölüm).
+
+## 6. Baştan sona bir deneme
+
+Bütün mevcut komutları bir arada görmek için (5 dakika):
+
+```powershell
+cd D:\GelMiniGit\gel; .venv\Scripts\activate
+gel init D:\GelMiniGit\Denemeler\genel
+cd D:\GelMiniGit\Denemeler\genel
+$g = "--git-dir=.gel", "--work-tree=."      # git'i gel deposunda çalıştırmak için kısayol
+
+# Adım 2: dosya içeriği -> blob
+Set-Content -NoNewline -Path a.txt -Value "merhaba`n"
+gel hash-object -w a.txt                     # e995d8e1c89654fd0a6453c2da61fb6e9da262e6
+gel cat-file blob e995d8e                    # merhaba
+
+# Commit'leri şimdilik git ile at (gel commit adım 7'de)
+mkdir src
+Set-Content -NoNewline -Path src\main.py -Value "print(1)`n"
+git @g add .
+git @g commit -m "ilk commit"
+git @g tag -a v1.0 -m "ilk sürüm"
+git @g branch yan
+Set-Content -NoNewline -Path a.txt -Value "merhaba dunya`n"
+git @g commit -a -m "ikinci commit"
+
+# Adım 3: geçmiş
+gel log
+gel log --oneline
+gel cat-file commit HEAD
+
+# Adım 4: tree
+gel ls-tree HEAD
+gel ls-tree -r HEAD
+
+# Adım 5: isimler
+gel show-ref
+gel rev-parse HEAD yan v1.0 "v1.0^{commit}" "HEAD^{tree}"
+
+# Hepsini git ile karşılaştır: aynı olmalı
+git @g log
+git @g ls-tree -r HEAD
+git @g show-ref
+git @g fsck                                  # boş çıktı = depo sağlam
+```
+
+Git "Please tell me who you are" derse bir kere:
+`git config --global user.name "Adınız"` ve `git config --global user.email "siz@ornek.com"`.
+
+## 7. Kod haritası: hangi dosya ne yapar
+
+Okuma sırası önerisi: `repository.py` → `objects.py` → `commits.py` → `trees.py` → `refs.py` → `cli.py`.
+Her dosyanın başındaki açıklama, WYAG'ın hangi bölümüne karşılık geldiğini ve disk formatını anlatıyor.
+
+```
+cli.py  (komut satırı: argümanları okur, aşağıdakileri çağırır, çıktıyı basar)
+  │
+  ├── refs.py      isim -> SHA, dallar, HEAD          (repository'yi kullanır)
+  ├── trees.py     tree objesi                         (objects'i kullanır)
+  ├── commits.py   commit ve tag objeleri, log         (objects'i kullanır)
+  └── objects.py   obje okuma/yazma, isim -> SHA       (repository ve refs'i kullanır)
+        │
+        └── repository.py   .gel klasörü, yollar, config, hata sınıfı
+```
+
+### `gel/repository.py`: depo (adım 1)
+
+| İsim | Ne işe yarar |
+| --- | --- |
+| `GEL_DIR = ".gel"` | Klasör adı tek yerde. Kodda hiçbir yerde `".gel"` yazmayın. |
+| `GelError` | Kullanıcıya gösterilecek hata. CLI yakalar, `gel: hata: ...` basar, 1 ile çıkar. |
+| `GelRepository` | `.worktree` (çalışma klasörü), `.gitdir` (`.gel`), `.conf` (config). |
+| `repo_path / repo_dir / repo_file` | `.gel` altındaki yolları üretir. `mkdir=True` klasörü oluşturur. |
+| `repo_create(path)` | `gel init`: klasör yapısını, HEAD'i, config'i yazar. |
+| `repo_find(path=".")` | Yukarı doğru çıkarak `.gel` olan ilk klasörü bulur. |
+| `repo_config_write(repo)` | `repo.conf`'u diske geri yazar (remote add için). |
+
+### `gel/objects.py`: object deposu (adım 2)
+
+| İsim | Ne işe yarar |
+| --- | --- |
+| `GelObject` | Bütün obje türlerinin atası: `fmt`, `serialize()`, `deserialize()`. |
+| `GelBlob` | Dosya içeriği (`.blobdata`). |
+| `OBJECT_TYPES` | `{b"blob": GelBlob, b"commit": GelCommit, ...}`. Yeni tür buraya kaydedilir. |
+| `object_path(repo, sha)` | `.gel/objects/ab/cdef...` yolu. |
+| `object_read(repo, sha)` | Dosyayı aç → zlib çöz → başlığı oku → doğru sınıftan nesne döndür. |
+| `object_write(obj, repo=None)` | Başlık ekle → SHA-1 al → zlib ile yaz. `repo=None` sadece SHA hesaplar. |
+| `object_hash(data, fmt, repo)` | Ham bayttan obje yap ve yaz (hash-object, add bunu kullanır). |
+| `object_find(repo, isim, fmt, follow)` | İsim → SHA; `fmt` verilirse etiket→commit→tree diye ilerler. |
+
+### `gel/commits.py`: commit, etiket, log (adım 3)
+
+| İsim | Ne işe yarar |
+| --- | --- |
+| `kvlm_parse / kvlm_serialize` | `anahtar değer` satırları + mesaj ↔ sözlük. Okuyup yazınca aynı bayt çıkar. |
+| `GelCommit` | `.kvlm` sözlüğü; kolaylık için `.tree`, `.parents`, `.message`. |
+| `GelTag` | Açıklamalı etiket objesi (format commit ile aynı). |
+| `parse_signature / format_git_date` | `Ad <e@posta> 1767592984 +0300` satırı ve git'in tarih biçimi. |
+| `log_walk(repo, sha)` | Commit'ten geriye, en yeni tarih önce, her commit bir kez. |
+| `format_commit / format_commit_oneline` | `git log` ve `git log --oneline` ile aynı metin. |
+
+### `gel/trees.py`: tree (adım 4)
+
+| İsim | Ne işe yarar |
+| --- | --- |
+| `GelTreeLeaf(mode, path, sha)` | Tree'deki tek girdi; `.is_tree`. |
+| `MODE_FILE, MODE_TREE, ...` | `100644`, `040000`, `100755`, `120000`, `160000`. |
+| `tree_parse / tree_serialize` | İkili tree verisi ↔ girdi listesi. |
+| `tree_sort_key` | Git'in sıralama kuralı: klasör adı sonunda `/` varmış gibi. |
+| `GelTree`, `tree_read` | Tree objesi (`.items`). |
+| `tree_walk(repo, sha)` | `(tam_yol, mod, sha)`; `recursive=True` sadece dosyaları verir. |
+| `tree_to_dict(repo, sha)` | `{"src/main.py": sha}`: status ve checkout için. |
+| `tree_build(repo, [(yol, mod, sha)])` | Düz listeden iç içe tree'leri yazar, kök SHA'yı döndürür: commit için. |
+
+### `gel/refs.py`: ref'ler (adım 5)
+
+| İsim | Ne işe yarar |
+| --- | --- |
+| `ref_resolve(repo, ref)` | `HEAD` / `refs/heads/main` → SHA. Loose dosya, yoksa packed-refs. |
+| `packed_refs(repo)` | `.gel/packed-refs` dosyasını okur. |
+| `ref_list(repo, prefix)` | Bütün ref'ler, sıralı: `{"refs/heads/main": sha}`. |
+| `ref_create / ref_delete` | Ref yaz / sil (commit, branch, fetch için). |
+| `head_branch / head_set_branch / head_detach` | Hangi daldayız / dala geç / doğrudan commit'e geç. |
+| `name_resolve(repo, isim)` | Git'in sırasıyla: SHA → HEAD → etiket/dal/uzak dal → kısa SHA. |
+
+### `gel/cli.py`: komut satırı
+
+| İsim | Ne işe yarar |
+| --- | --- |
+| `build_parser()` | Bütün alt komutların argümanları (argparse). |
+| `cmd_<komut>(args)` | Her komutun kendisi: `cmd_init`, `cmd_log`, `cmd_rev_parse`, ... |
+| `COMMANDS` | Komut adı → fonksiyon sözlüğü. |
+| `main(argv)` | Giriş noktası; `GelError`'ı yakalar. |
+
+## 8. Adım adım ne yaptık, nereye bakmalı
+
+Her adımda: **ne yaptık**, **kodu anlamak için nereye bakmalı**, **akılda tutulacak püf nokta**,
+**nasıl doğrulanır**. Ayrıntı ve WYAG'dan farklar her adımın `ADIM-N.md` dosyasında.
+
+### Adım 1: CLI iskeleti ve `gel init` (`Step1\ADIM-1.md`)
+
+- **Ne yaptık:** argparse ile alt komut sistemi, `.gel` klasörünü kuran `init`, depoyu bulan `repo_find`.
+- **Bakılacak kod:** `cli.py` → `build_parser`, `cmd_init`, `main`; `repository.py` → `repo_create`, `repo_find`.
+- **Püf nokta:** Bütün yollar `repo_file`/`repo_dir` ile üretilir; `.gel` adı sadece `GEL_DIR`'de.
+  Varsayılan dal `main` (WYAG `master` kullanır).
+- **Doğrulama:** `gel init` sonrası `git --git-dir=.gel status` hata vermiyor, "On branch main" diyor.
+
+### Adım 2: Object deposu, `hash-object`, `cat-file` (`Step2\ADIM-2.md`)
+
+- **Ne yaptık:** Dosya içeriklerini (blob) git formatında yazıp okuma.
+- **Bakılacak kod:** `objects.py` → `object_write` (hash nasıl alınıyor), `object_read` (başlık nasıl okunuyor),
+  `GelObject`/`OBJECT_TYPES` (yeni türler nasıl ekleniyor).
+- **Püf nokta:** SHA-1, **sıkıştırmadan önceki** `b"blob <boyut>\0<içerik>"` baytları üzerinden alınır.
+  Dosyalar `"rb"` ile okunur (Windows CRLF'ye dokunulmasın).
+- **Doğrulama:** `gel hash-object a.txt` = `git hash-object --no-filters a.txt`; git gel'in objesini okuyor.
+
+### Adım 3: Commit objesi ve `gel log` (`Step3\ADIM-3.md`)
+
+- **Ne yaptık:** Commit'i ayrıştırma/yazma (kvlm), geçmişi gezme, `git log` ile aynı çıktı.
+- **Bakılacak kod:** `commits.py` → `kvlm_parse` (devam satırları, tekrar eden `parent`), `log_walk`
+  (merge'lerde heap ile tarih sırası), `format_commit`.
+- **Püf nokta:** kvlm'de değerler hep liste; sözlük sırası korunduğu için okuyup yazınca SHA değişmez.
+  Tarih `strftime` ile değil elle yazılıyor (Windows Türkçe "Pzt Oca" yazmasın).
+- **Doğrulama:** Git ile kurulmuş geçmişte (merge dahil) `gel log` = `git log`, bayt bayt.
+
+### Adım 4: Tree objesi ve `gel ls-tree` (`Step4\ADIM-4.md`)
+
+- **Ne yaptık:** Klasör anlık görüntüsü (tree) okuma/yazma, ekip için yardımcılar, `repo_config_write`.
+- **Bakılacak kod:** `trees.py` → `tree_parse` (20 baytlık ham SHA), `tree_sort_key`, `tree_serialize`
+  (mod `40000`), `tree_build` (iç içe tree kurma), `tree_walk`.
+- **Püf nokta:** Sıralamada klasör adı sonunda `/` varmış gibi davranılır: `a.txt, a/, a0`.
+  Klasör modu diske `40000` yazılır, `040000` değil. İkisi de yanlışsa SHA git ile tutmaz.
+- **Doğrulama:** `gel ls-tree -r HEAD` = `git ls-tree -r HEAD`; `tree_build` = `git write-tree`.
+
+### Adım 5: Ref'ler, `rev-parse`, `show-ref` (`Step5\ADIM-5.md`)
+
+- **Ne yaptık:** Bütün git isimlerini anlama (kısa SHA, etiket, uzak dal), packed-refs, ref yazma, etiket objesi.
+- **Bakılacak kod:** `refs.py` → `name_resolve` (deneme sırası), `ref_resolve` (loose → packed),
+  `ref_list`; `objects.py` → `object_find` (etiket→commit→tree takibi); `cli.py` → `cmd_rev_parse`.
+- **Püf nokta:** İsim çözme sırası git ile aynı (etiket daldan önce, ref kısa SHA'dan önce).
+  Kısa SHA en az 4 harf; birden fazla eşleşirse hata.
+- **Doğrulama:** `gel rev-parse` ve `gel show-ref` = git'inkiler, `git pack-refs --all` sonrası da.
+
+## 9. Test etme
+
+### 9.1 Otomatik testler: her değişiklikten sonra
+
+```powershell
+cd D:\GelMiniGit\gel
+.venv\Scripts\activate
+py -m unittest                                        # hepsi; sonda "OK"
+py -m unittest -v                                     # her testin adıyla
+py -m unittest tests.test_refs                        # bir dosya
+py -m unittest tests.test_refs.KomutTest              # bir sınıf
+py -m unittest tests.test_refs.KomutTest.test_rev_parse   # tek test
+```
+
+Şu an **78 test**. Git kurulu değilse git ile karşılaştıran 21 test `skipped` olur.
+
+| Dosya | Ne test ediyor |
+| --- | --- |
+| `tests/test_init.py` | init klasör yapısı, iki kez init hatası, repo_find, git'in depoyu tanıması |
+| `tests/test_objects.py` | blob formatı, okuma/yazma, hash-object/cat-file, git ile aynı SHA |
+| `tests/test_log.py` | kvlm, tarih biçimi, HEAD, log sırası, merge, `git log` ile birebir |
+| `tests/test_tree.py` | tree formatı, sıralama kuralı, yardımcılar, `git ls-tree`/`write-tree` ile birebir |
+| `tests/test_refs.py` | ref yazma/okuma, packed-refs, kısa SHA, etiketler, `git rev-parse`/`show-ref` ile birebir |
+
+**Test sonucu nasıl okunur:**
+
+- `OK` → hepsi geçti.
+- `FAILED (failures=1)` → bir test beklenen sonucu vermedi. Hemen üstünde testin adı ve
+  `AssertionError: 'beklenen' != 'gelen'` yazar.
+- `FAILED (errors=1)` → test çalışırken Python hatası oldu (traceback'in son satırı sebebi söyler).
+- Her test dosyasında `GitUyumuTest` sınıfı gerçek git ile karşılaştırır. Format hatası genelde ilk orada görünür.
+
+**Testler nasıl yazılıyor** (yeni test eklerken kopyalayın): her test `DepoTesti`'den türer; o, geçici bir
+klasörde depo kurar ve testi onun içinde çalıştırır, sonunda siler. Komutları `run_gel("log", "--oneline")`
+ile çağırırsınız; `(çıkış_kodu, stdout, stderr)` döner. Örnek: `tests/test_refs.py` → `KomutTest`.
+
+### 9.2 Elle deneme
+
+`Denemeler` altında yeni bir depo kurup ADIM-N.md'deki "Deneme" komutlarını ya da yukarıdaki
+[6. bölümü](#6-baştan-sona-bir-deneme) çalıştırın.
+
+### 9.3 Gerçek git ile karşılaştırma
+
+```powershell
+$g = "--git-dir=.gel", "--work-tree=."
+gel show-ref > gel.txt; git @g show-ref > git.txt
+Compare-Object (cat gel.txt) (cat git.txt)            # hiçbir şey yazmazsa aynılar
+git @g fsck                                           # gel'in yazdığı objeler sağlam mı
+```
+
+### 9.4 Bir adım ne zaman "bitti" sayılır
+
+1. `py -m unittest` → OK, `skipped` yok.
+2. ADIM-N.md'deki deneme komutları beklenen çıktıyı veriyor.
+3. Roadmap'teki "bitti sayılır" ölçütü (her adımda git ile bir karşılaştırma) sağlanıyor.
+
+## 10. Sık karşılaşılan sorunlar
+
+| Belirti | Sebep / çözüm |
+| --- | --- |
+| `Python was not found ... Microsoft Store` | `python` yerine `py` yazın. Gerekirse Ayarlar > Uygulamalar > Gelişmiş > Uygulama yürütme diğer adları'nda python.exe'yi kapatın. |
+| `.venv\Scripts\activate` kırmızı hata | PowerShell izni: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, sonra tekrar. |
+| `gel` komutu bulunamadı | `.venv` aktif değil (satır başında `(.venv)` yok). `.venv\Scripts\activate`. |
+| `gel --version` eski sürüm | Başka bir klasörün `.venv`'i aktif. `D:\GelMiniGit\gel` içinde `pip install -e .` |
+| hash-object SHA'sı git'ten farklı | 1) Dosyayı `echo` ile yazdınız (PowerShell UTF-16 yazar), `Set-Content -NoNewline` kullanın. 2) git'i `--no-filters` ile çağırın (Windows'ta autocrlf). |
+| `gel: hata: Bir gel deposunun içinde değilsiniz` | `.gel` olan klasörün içinde (ya da altında) değilsiniz. |
+| `gel: hata: Henüz hiç commit yok` | HEAD'in gösterdiği dalda commit yok. `gel commit` adım 7'de; şimdilik `git @g commit`. |
+| `'abc' bulunamadı` | Kısa SHA en az 4 harf olmalı ya da öyle bir dal/etiket yok. |
+| `rev-parse HEAD^{tree}` garip davranıyor | PowerShell `{}`'yi yorumluyor: tırnağa alın `"HEAD^{tree}"`. |
+| Git `Please tell me who you are` | `git config --global user.name ...` ve `user.email ...` |
+| Git `Unable to create ... .lock: File exists` | Yarıda kalmış bir git komutu kilit dosyası bıraktı. Başka git çalışmıyorsa o `.lock` dosyasını silin. |
+
+## 11. Yeni komut ekleme kuralı
+
+Herkes aynı kalıbı kullanır (adım 6'dan itibaren Kişi 2, 3, 4 için):
+
+1. `cli.py` → `build_parser()` içine `p = sub.add_parser("komut", help="...")` ve argümanlar.
+2. `cmd_komut(args)` yazın; depo gerekiyorsa ilk satır `repo = repo_find()`. Hatalarda `raise GelError("...")`.
+3. `COMMANDS` sözlüğüne `"komut": cmd_komut` ekleyin.
+4. Asıl mantığı `cli.py`'ye değil ilgili modüle yazın (ör. index işleri yeni bir `gel/index.py`).
+5. `tests/test_komut.py`: `DepoTesti`'den türeyen sınıflar, mümkünse `GitUyumuTest` ile git'e karşılaştırma.
+6. `.gel` altındaki yolları her zaman `repo_file` / `repo_dir` ile üretin; isimden SHA için `object_find`.
+
+## 12. Sıradaki adımlar
+
+| # | Ne | Kullanacağı hazır fonksiyonlar |
+| --- | --- | --- |
+| 6 | Index okuma (v2 ikili formatı), `ls-files` | `repo_file(repo, "index")` |
+| 7 | `add` (index yazma) + `commit -m` | `object_hash(..., b"blob", repo)`, `tree_build`, `GelCommit`, `ref_create`, `head_branch` |
+| 8 | `status` | `tree_to_dict(repo, object_find(repo, "HEAD", fmt=b"tree"))`, `head_branch` |
+| 9 | `branch` (listele, oluştur, `-d`) | `ref_list(repo, "refs/heads")`, `ref_create`, `ref_delete` |
+| 10 | `checkout <dal>` | `tree_walk`, `object_read`, `head_set_branch`, status'un "temiz mi" kontrolü |
+
+## 13. Güncelleme günlüğü
+
+| Tarih | Ne değişti |
+| --- | --- |
+| 28 Kas 2026 | Rehber oluşturuldu (adım 1–5 sonrası, gel 0.5.0, 78 test). |
