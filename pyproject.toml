@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gel"
+version = "0.3.0"
+description = "Python ile yazılmış mini git"
+requires-python = ">=3.10"
+
+[project.scripts]
+gel = "gel.cli:main"
+
+[tool.setuptools]
+packages = ["gel"]
