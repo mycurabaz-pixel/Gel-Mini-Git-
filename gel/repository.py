@@ -39,7 +39,11 @@ class GelRepository:
         cf = repo_file(self, "config")
 
         if cf and os.path.exists(cf):
-            self.conf.read([cf])
+            # Gerçek git ayarları sekmeyle girintili yazar ("\tquotepath = false").
+            # configparser girintili satırı bir önceki değerin devamı sanar, o yüzden
+            # okumadan önce satır başı boşlukları atıyoruz.
+            with open(cf, encoding="utf-8") as f:
+                self.conf.read_string("\n".join(line.lstrip() for line in f.read().splitlines()))
         elif not force:
             raise GelError("Yapılandırma dosyası (.gel/config) bulunamadı")
 

@@ -62,6 +62,16 @@ class InitTest(unittest.TestCase):
         self.assertEqual(repo.conf.get("core", "repositoryformatversion"), "0")
 
 
+    def test_girintili_config_okunur(self):
+        # Gerçek git ayarları sekmeyle girintili yazar; gel bunları doğru okumalı
+        repo_create(self.tmp)
+        with open(os.path.join(self.tmp, GEL_DIR, "config"), "w", encoding="utf-8") as f:
+            f.write("[core]\n\trepositoryformatversion = 0\n\tbare = false\n\tquotepath = false\n")
+        repo = GelRepository(self.tmp)
+        self.assertEqual(repo.conf.get("core", "bare"), "false")
+        self.assertFalse(repo.conf.getboolean("core", "quotepath"))
+
+
 class RepoFindTest(unittest.TestCase):
     def setUp(self):
         self.tmp = os.path.realpath(tempfile.mkdtemp())

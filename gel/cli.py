@@ -11,12 +11,14 @@ Yeni bir komut eklemek için iki şey yapılır:
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 
 from gel import __version__
 from gel.commits import format_commit, format_commit_oneline, log_walk
 from gel.trees import MODE_TYPES, tree_walk
 from gel.objects import KNOWN_TYPES, object_find, object_hash, object_read
+from gel.index import index_read, quote_path
 from gel.refs import ref_list
 from gel.repository import GelError, repo_create, repo_find
 
@@ -70,8 +72,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--heads", action="store_true", help="Sadece dallar")
     p.add_argument("--tags", action="store_true", help="Sadece etiketler")
 
+    # gel ls-files [-s] [--debug]   (adım 6)
+    p = sub.add_parser("ls-files", help="Index'teki (staging) dosyaları listeler")
+    p.add_argument("-s", "--stage", action="store_true", help="Mod, SHA ve stage ile birlikte")
+    p.add_argument("--debug", action="store_true", help="Her dosyanın zaman, boyut, inode bilgileri")
+
     # Sonraki adımlar buraya eklenecek:
-    # ls-files (adım 6), add, commit (adım 7),
+    # add, commit (adım 7),
     # status (adım 8), branch (adım 9), checkout (adım 10)
 
     return parser
@@ -166,6 +173,32 @@ def cmd_show_ref(args: argparse.Namespace) -> int:
     return 0 if refs else 1  # git de ref yoksa 1 ile çıkar
 
 
+def cmd_ls_files(args: argparse.Namespace) -> int:
+    repo = repo_find()
+    quotepath = repo.conf.getboolean("core", "quotepath", fallback=True)
+
+    # git gibi: alt klasördeyken sadece o klasörün altındakiler, o klasöre göre yollarla
+    here = os.path.relpath(os.path.realpath("."), os.path.realpath(repo.worktree)).replace(os.sep, "/")
+    prefix = "" if here == "." else here + "/"
+
+    for e in index_read(repo).entries:
+        if not e.name.startswith(prefix):
+            continue
+        name = quote_path(e.name[len(prefix):], quotepath)
+        if args.stage:
+            print(f"{e.mode} {e.sha} {e.stage}\t{name}")
+        else:
+            print(name)
+        if args.debug:
+            flags = (e.stage << 12) | (0x8000 if e.assume_valid else 0)
+            print(f"  ctime: {e.ctime[0]}:{e.ctime[1]}")
+            print(f"  mtime: {e.mtime[0]}:{e.mtime[1]}")
+            print(f"  dev: {e.dev}\tino: {e.ino}")
+            print(f"  uid: {e.uid}\tgid: {e.gid}")
+            print(f"  size: {e.size}\tflags: {flags:x}")
+    return 0
+
+
 COMMANDS = {
     "init": cmd_init,
     "cat-file": cmd_cat_file,
@@ -174,6 +207,7 @@ COMMANDS = {
     "ls-tree": cmd_ls_tree,
     "rev-parse": cmd_rev_parse,
     "show-ref": cmd_show_ref,
+    "ls-files": cmd_ls_files,
 }
 
 

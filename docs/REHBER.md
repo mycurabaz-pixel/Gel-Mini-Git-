@@ -4,7 +4,7 @@
 > nasıl test edilir. **Her adım bitince güncellenir** (en alttaki "Güncelleme günlüğü"ne bakın).
 > Adımların ayrıntılı anlatımı `StepN\ADIM-N.md` dosyalarında; bu rehber onların haritası.
 
-**Son güncelleme:** 28 Kasım 2026 · **Sürüm:** gel 0.5.0 · **Durum:** 10 adımın 5'i bitti · **Test:** 78/78
+**Son güncelleme:** 28 Kasım 2026 · **Sürüm:** gel 0.6.0 · **Durum:** 10 adımın 6'sı bitti · **Test:** 99/99
 
 ---
 
@@ -46,12 +46,12 @@ gel, Python ile yazılmış küçük bir git. İleri programlama dersi için 4 k
 
 | # | Ne | Komutlar | Sahibi | Durum | Ana dosya | Test dosyası |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | CLI iskeleti, depo | `init` | Kişi 1 | ✅ | `repository.py`, `cli.py` | `test_init.py` (8) |
+| 1 | CLI iskeleti, depo | `init` | Kişi 1 | ✅ | `repository.py`, `cli.py` | `test_init.py` (9) |
 | 2 | Object deposu | `hash-object`, `cat-file` | Kişi 1 | ✅ | `objects.py` | `test_objects.py` (16) |
 | 3 | Commit objesi, geçmiş | `log` | Kişi 3 | ✅ | `commits.py` | `test_log.py` (18) |
 | 4 | Tree objesi | `ls-tree` | Kişi 1 | ✅ | `trees.py` | `test_tree.py` (16) |
 | 5 | Ref'ler, isim çözme | `rev-parse`, `show-ref` | Kişi 3 | ✅ | `refs.py` | `test_refs.py` (20) |
-| 6 | Index okuma | `ls-files` | Kişi 2 | ⏳ | — | — |
+| 6 | Index okuma | `ls-files` | Kişi 2 | ✅ | `index.py` | `test_index.py` (20) |
 | 7 | Index yazma, commit | `add`, `commit -m` | Kişi 2 + 3 | ⏳ | — | — |
 | 8 | Durum | `status` | Kişi 2 | ⏳ | — | — |
 | 9 | Dallar | `branch` | Kişi 3 | ⏳ | — | — |
@@ -74,7 +74,7 @@ D:\GelMiniGit\
 │   ├── gel\          kaynak kod (Python paketi)
 │   ├── tests\        otomatik testler
 │   └── pyproject.toml  `pip install -e .` ile `gel` komutunu kurar
-├── Step1\ ... Step5\ ← her adımın anlatımı (ADIM-N.md) ve o anki kodun zip'i
+├── Step1\ ... Step6\ ← her adımın anlatımı (ADIM-N.md) ve o anki kodun zip'i
 ├── Denemeler\        ← elle deneme depoları (deneme2, deneme3, ...)
 └── _repo\            ← GitHub'a push edilen kopya (dokunmayın, push thread'i yönetiyor)
 ```
@@ -95,7 +95,7 @@ proje\
     │   ├── heads\main      dalın gösterdiği commit SHA'sı
     │   └── tags\v1.0
     ├── packed-refs    (varsa) git gc sonrası ref'ler tek dosyada
-    └── index          (adım 6–7) staging alanı
+    └── index          staging alanı: git add yazar (gel add adım 7), gel ls-files okur (adım 6)
 ```
 
 ## 4. Kurulum (Windows)
@@ -116,7 +116,7 @@ Her yeni terminalde:
 ```powershell
 cd D:\GelMiniGit\gel
 .venv\Scripts\activate        # satır başında (.venv) görünmeli
-gel --version                 # gel 0.5.0
+gel --version                 # gel 0.6.0
 ```
 
 `pip install -e .` bir kere yeterli: `-e` ("editable") sayesinde `gel` komutu doğrudan
@@ -136,13 +136,14 @@ gel yukarı doğru `.gel` klasörünü arar. `gel --help` ve `gel <komut> --help
 | `gel ls-tree [-r] tree-ish` | Bir tree'nin içeriği; `-r` alt klasörler dahil | `gel ls-tree -r HEAD` | 4 |
 | `gel rev-parse [--type tür] isim...` | İsmi tam SHA'ya çevirir | `gel rev-parse HEAD "v1.0^{commit}"` | 5 |
 | `gel show-ref [--heads] [--tags]` | Bütün dallar ve etiketler | `gel show-ref --tags` | 5 |
+| `gel ls-files [-s] [--debug]` | Index'teki (staging) dosyalar; `-s` mod+SHA, `--debug` zaman/boyut | `gel ls-files -s` | 6 |
 
 **İsim yazabileceğiniz her yerde** (cat-file, log, ls-tree, rev-parse) şunlar geçerli:
 tam SHA, en az 4 harflik kısa SHA, `HEAD`, dal adı (`main`), etiket (`v1.0`), uzak dal (`origin/main`),
 tam ref (`refs/heads/main`). `rev-parse`'ta ayrıca `isim^{tree}` / `isim^{commit}`.
 PowerShell'de `{}` içeren isimleri tırnağa alın: `"HEAD^{tree}"`.
 
-**Henüz olmayanlar:** `add`, `commit`, `status`, `branch`, `checkout` (adım 6–10). O yüzden
+**Henüz olmayanlar:** `add`, `commit`, `status`, `branch`, `checkout` (adım 7–10). O yüzden
 denemelerde commit'leri şimdilik gerçek git ile atıyoruz (aşağıdaki bölüm).
 
 ## 6. Baştan sona bir deneme
@@ -183,10 +184,15 @@ gel ls-tree -r HEAD
 gel show-ref
 gel rev-parse HEAD yan v1.0 "v1.0^{commit}" "HEAD^{tree}"
 
+# Adım 6: index (git add'in yazdığı staging alanı)
+gel ls-files
+gel ls-files -s
+
 # Hepsini git ile karşılaştır: aynı olmalı
 git @g log
 git @g ls-tree -r HEAD
 git @g show-ref
+git @g ls-files -s
 git @g fsck                                  # boş çıktı = depo sağlam
 ```
 
@@ -195,12 +201,13 @@ Git "Please tell me who you are" derse bir kere:
 
 ## 7. Kod haritası: hangi dosya ne yapar
 
-Okuma sırası önerisi: `repository.py` → `objects.py` → `commits.py` → `trees.py` → `refs.py` → `cli.py`.
+Okuma sırası önerisi: `repository.py` → `objects.py` → `commits.py` → `trees.py` → `refs.py` → `index.py` → `cli.py`.
 Her dosyanın başındaki açıklama, WYAG'ın hangi bölümüne karşılık geldiğini ve disk formatını anlatıyor.
 
 ```
 cli.py  (komut satırı: argümanları okur, aşağıdakileri çağırır, çıktıyı basar)
   │
+  ├── index.py     .gel/index (staging) okuma         (repository'yi kullanır)
   ├── refs.py      isim -> SHA, dallar, HEAD          (repository'yi kullanır)
   ├── trees.py     tree objesi                         (objects'i kullanır)
   ├── commits.py   commit ve tag objeleri, log         (objects'i kullanır)
@@ -269,6 +276,18 @@ cli.py  (komut satırı: argümanları okur, aşağıdakileri çağırır, çık
 | `head_branch / head_set_branch / head_detach` | Hangi daldayız / dala geç / doğrudan commit'e geç. |
 | `name_resolve(repo, isim)` | Git'in sırasıyla: SHA → HEAD → etiket/dal/uzak dal → kısa SHA. |
 
+### `gel/index.py`: index / staging alanı (adım 6)
+
+| İsim | Ne işe yarar |
+| --- | --- |
+| `GelIndexEntry` | Bir dosya: `name` ("src/main.py"), `sha`, `mode` ("100644"), `size`, `mtime`, `ctime`, `dev`, `ino`, `stage`... |
+| `GelIndex` | `version` (2/3), `entries` (yola göre sıralı), `extensions` (TREE vb., ham) |
+| `index_parse(raw)` | İkili dosya → `GelIndex`. Sağlama toplamı, dolgu, v3 bayrakları. |
+| `index_read(repo)` | `.gel/index`'i okur; dosya yoksa boş index. |
+| `index_to_dict(index)` | `{"src/main.py": sha}`: status'ta HEAD ile karşılaştırmak için. |
+| `quote_path(ad, quotepath)` | Git'in yol yazımı: `"\303\247al...md"` (status de kullanacak). |
+| `index_write` | **Henüz yok**, adım 7'de Kişi 2 ekleyecek. |
+
 ### `gel/cli.py`: komut satırı
 
 | İsim | Ne işe yarar |
@@ -327,6 +346,16 @@ Her adımda: **ne yaptık**, **kodu anlamak için nereye bakmalı**, **akılda t
   Kısa SHA en az 4 harf; birden fazla eşleşirse hata.
 - **Doğrulama:** `gel rev-parse` ve `gel show-ref` = git'inkiler, `git pack-refs --all` sonrası da.
 
+### Adım 6: Index okuma ve `ls-files` (`Step6\ADIM-6.md`)
+
+- **Ne yaptık:** git'in ikili index dosyasını (v2 ve v3) okuma; `gel ls-files`, `-s`, `--debug`;
+  git'in yol tırnaklaması (`core.quotepath`). Yan düzeltme: git'in sekmeyle girintili yazdığı config artık doğru okunuyor.
+- **Bakılacak kod:** `index.py` → dosyanın başındaki format şeması, `index_parse` (girdi döngüsü ve dolgu satırı),
+  `quote_path`; `cli.py` → `cmd_ls_files` (alt klasör öneki).
+- **Püf nokta:** Her girdi 62 bayt + ad + **1–8** adet `\0` (asla 0 değil). Son 20 bayt öncesinin SHA-1'i.
+  Index düz bir liste: klasör girdisi yok, `src/main.py` tam yol olarak durur.
+- **Doğrulama:** `gel ls-files`, `-s`, `--debug` = git'inkiler, `git add -N` (sürüm 3) ve commit sonrası `TREE` uzantısıyla da.
+
 ## 9. Test etme
 
 ### 9.1 Otomatik testler: her değişiklikten sonra
@@ -341,15 +370,16 @@ py -m unittest tests.test_refs.KomutTest              # bir sınıf
 py -m unittest tests.test_refs.KomutTest.test_rev_parse   # tek test
 ```
 
-Şu an **78 test**. Git kurulu değilse git ile karşılaştıran 21 test `skipped` olur.
+Şu an **99 test**. Git kurulu değilse git ile karşılaştıran 28 test `skipped` olur.
 
 | Dosya | Ne test ediyor |
 | --- | --- |
-| `tests/test_init.py` | init klasör yapısı, iki kez init hatası, repo_find, git'in depoyu tanıması |
+| `tests/test_init.py` | init klasör yapısı, iki kez init hatası, girintili config, repo_find, git'in depoyu tanıması |
 | `tests/test_objects.py` | blob formatı, okuma/yazma, hash-object/cat-file, git ile aynı SHA |
 | `tests/test_log.py` | kvlm, tarih biçimi, HEAD, log sırası, merge, `git log` ile birebir |
 | `tests/test_tree.py` | tree formatı, sıralama kuralı, yardımcılar, `git ls-tree`/`write-tree` ile birebir |
 | `tests/test_refs.py` | ref yazma/okuma, packed-refs, kısa SHA, etiketler, `git rev-parse`/`show-ref` ile birebir |
+| `tests/test_index.py` | index formatı (dolgu, v3, uzantılar, bozuk dosya), yol tırnaklama, `git ls-files` ile birebir |
 
 **Test sonucu nasıl okunur:**
 
@@ -395,6 +425,8 @@ git @g fsck                                           # gel'in yazdığı objele
 | `gel: hata: Bir gel deposunun içinde değilsiniz` | `.gel` olan klasörün içinde (ya da altında) değilsiniz. |
 | `gel: hata: Henüz hiç commit yok` | HEAD'in gösterdiği dalda commit yok. `gel commit` adım 7'de; şimdilik `git @g commit`. |
 | `'abc' bulunamadı` | Kısa SHA en az 4 harf olmalı ya da öyle bir dal/etiket yok. |
+| `gel ls-files` Türkçe adı `"\303\247..."` diye yazıyor | Hata değil, git de öyle yazar. Düz görmek için `git @g config core.quotepath false`. |
+| `Bozuk index: sağlama toplamı tutmuyor` | `.gel\index` elle değişmiş ya da yarım yazılmış. `git @g reset` (ya da `git @g read-tree HEAD`) yeniden yazar. |
 | `rev-parse HEAD^{tree}` garip davranıyor | PowerShell `{}`'yi yorumluyor: tırnağa alın `"HEAD^{tree}"`. |
 | Git `Please tell me who you are` | `git config --global user.name ...` ve `user.email ...` |
 | Git `Unable to create ... .lock: File exists` | Yarıda kalmış bir git komutu kilit dosyası bıraktı. Başka git çalışmıyorsa o `.lock` dosyasını silin. |
@@ -406,7 +438,7 @@ Herkes aynı kalıbı kullanır (adım 6'dan itibaren Kişi 2, 3, 4 için):
 1. `cli.py` → `build_parser()` içine `p = sub.add_parser("komut", help="...")` ve argümanlar.
 2. `cmd_komut(args)` yazın; depo gerekiyorsa ilk satır `repo = repo_find()`. Hatalarda `raise GelError("...")`.
 3. `COMMANDS` sözlüğüne `"komut": cmd_komut` ekleyin.
-4. Asıl mantığı `cli.py`'ye değil ilgili modüle yazın (ör. index işleri yeni bir `gel/index.py`).
+4. Asıl mantığı `cli.py`'ye değil ilgili modüle yazın (ör. index işleri `gel/index.py`).
 5. `tests/test_komut.py`: `DepoTesti`'den türeyen sınıflar, mümkünse `GitUyumuTest` ile git'e karşılaştırma.
 6. `.gel` altındaki yolları her zaman `repo_file` / `repo_dir` ile üretin; isimden SHA için `object_find`.
 
@@ -414,9 +446,8 @@ Herkes aynı kalıbı kullanır (adım 6'dan itibaren Kişi 2, 3, 4 için):
 
 | # | Ne | Kullanacağı hazır fonksiyonlar |
 | --- | --- | --- |
-| 6 | Index okuma (v2 ikili formatı), `ls-files` | `repo_file(repo, "index")` |
-| 7 | `add` (index yazma) + `commit -m` | `object_hash(..., b"blob", repo)`, `tree_build`, `GelCommit`, `ref_create`, `head_branch` |
-| 8 | `status` | `tree_to_dict(repo, object_find(repo, "HEAD", fmt=b"tree"))`, `head_branch` |
+| 7 | `add` (index yazma: `index_write`) + `commit -m` | `index_read`, `GelIndexEntry`, `object_hash(..., b"blob", repo)`, `tree_build`, `GelCommit`, `ref_create`, `head_branch` |
+| 8 | `status` | `index_to_dict(index_read(repo))`, `tree_to_dict(repo, object_find(repo, "HEAD", fmt=b"tree"))`, `head_branch`, `quote_path` |
 | 9 | `branch` (listele, oluştur, `-d`) | `ref_list(repo, "refs/heads")`, `ref_create`, `ref_delete` |
 | 10 | `checkout <dal>` | `tree_walk`, `object_read`, `head_set_branch`, status'un "temiz mi" kontrolü |
 
@@ -425,3 +456,4 @@ Herkes aynı kalıbı kullanır (adım 6'dan itibaren Kişi 2, 3, 4 için):
 | Tarih | Ne değişti |
 | --- | --- |
 | 28 Kas 2026 | Rehber oluşturuldu (adım 1–5 sonrası, gel 0.5.0, 78 test). |
+| 28 Kas 2026 | Adım 6: `index.py`, `gel ls-files [-s] [--debug]`, girintili config düzeltmesi. gel 0.6.0, 99 test. Bölüm 2, 3, 5, 6, 7, 8, 9, 10, 12 güncellendi. |
