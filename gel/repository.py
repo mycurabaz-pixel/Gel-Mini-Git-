@@ -90,6 +90,17 @@ def repo_file(repo: GelRepository, *path: str, mkdir: bool = False) -> str | Non
     return None
 
 
+def repo_config_write(repo: GelRepository) -> None:
+    """repo.conf'taki ayarları .gel/config dosyasına geri yazar.
+
+    Kullanım (ör. `gel remote add`, Kişi 4):
+        repo.conf['remote "origin"'] = {"url": "D:/merkez", "fetch": "+refs/heads/*:refs/remotes/origin/*"}
+        repo_config_write(repo)
+    """
+    with open(repo_file(repo, "config"), "w", encoding="utf-8") as f:
+        repo.conf.write(f)
+
+
 # --- init --------------------------------------------------------------------
 
 
@@ -138,8 +149,10 @@ def repo_create(path: str) -> GelRepository:
         f.write(f"{GEL_DIR}/\n")
 
     # .gel/config
-    with open(repo_file(repo, "config"), "w") as f:
-        repo_default_config().write(f)
+    # repo.conf'u da doldur: yoksa bu nesneyle repo_config_write çağrılınca
+    # [core] bölümü kaybolurdu.
+    repo.conf = repo_default_config()
+    repo_config_write(repo)
 
     return repo
 

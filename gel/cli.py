@@ -15,6 +15,7 @@ import sys
 
 from gel import __version__
 from gel.commits import format_commit, format_commit_oneline, log_walk
+from gel.trees import MODE_TYPES, tree_walk
 from gel.objects import KNOWN_TYPES, object_find, object_hash, object_read
 from gel.repository import GelError, repo_create, repo_find
 
@@ -52,8 +53,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("commit", nargs="?", default="HEAD", help="Başlangıç commit'i (varsayılan: HEAD)")
     p.add_argument("--oneline", action="store_true", help="Her commit için tek satır")
 
+    # gel ls-tree [-r] <tree-ish>   (adım 4)
+    p = sub.add_parser("ls-tree", help="Bir tree'nin içeriğini listeler")
+    p.add_argument("-r", dest="recursive", action="store_true", help="Alt klasörlerin içine de gir")
+    p.add_argument("tree", help="Tree, commit, HEAD veya dal adı")
+
     # Sonraki adımlar buraya eklenecek:
-    # ls-tree (adım 4),
     # rev-parse (adım 5), ls-files (adım 6), add, commit (adım 7),
     # status (adım 8), branch (adım 9), checkout (adım 10)
 
@@ -116,11 +121,20 @@ def cmd_log(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_ls_tree(args: argparse.Namespace) -> int:
+    repo = repo_find()
+    sha = object_find(repo, args.tree, fmt=b"tree")
+    for path, mode, item_sha in tree_walk(repo, sha, recursive=args.recursive):
+        print(f"{mode} {MODE_TYPES.get(mode, 'blob')} {item_sha}\t{path}")
+    return 0
+
+
 COMMANDS = {
     "init": cmd_init,
     "cat-file": cmd_cat_file,
     "hash-object": cmd_hash_object,
     "log": cmd_log,
+    "ls-tree": cmd_ls_tree,
 }
 
 

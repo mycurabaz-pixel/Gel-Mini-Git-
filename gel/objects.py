@@ -168,26 +168,43 @@ def object_hash(data: bytes, fmt: bytes, repo: GelRepository | None = None) -> s
 def object_find(repo: GelRepository, name: str, fmt: bytes | None = None, follow: bool = True) -> str:
     """Bir ismi tam SHA'ya çevirir.
 
-    Şu an anlaşılanlar (adım 3):
+    Anlaşılan isimler:
       - tam 40 karakterlik SHA
       - HEAD
       - dal adı: "main" veya "refs/heads/main"
-    Adım 5'te (Kişi 3) kısa SHA, etiketler ve `fmt`/`follow` (ör. commit'ten
-    tree'ye geçmek) eklenecek. İmza aynı kalacak; komutlar bu fonksiyonu
-    çağırdığı için o gün hepsi otomatik olarak kazanır.
+    fmt verilirse (ör. b"tree") ve follow=True ise, bulunan obje başka türdeyse
+    ona doğru ilerlenir: commit -> tree (adım 4). Böylece `gel ls-tree HEAD` çalışır.
+
+    Adım 5'te (Kişi 3) kısa SHA ve etiketler eklenecek (WYAG 7.6). İmza aynı kalacak.
     """
     from gel.refs import ref_resolve  # refs da repository'ye bağlı; döngü olmasın diye burada
 
+    sha = _name_to_sha(repo, name, ref_resolve)
+    if fmt is None:
+        return sha
+
+    while True:
+        obj = object_read(repo, sha)
+        if obj.fmt == fmt:
+            return sha
+        if not follow:
+            raise GelError(f"{sha} bir {fmt.decode()} değil ({obj.fmt.decode()})")
+        if obj.fmt == b"commit" and fmt == b"tree":
+            sha = obj.kvlm[b"tree"][0].decode("ascii")
+        else:
+            raise GelError(f"{name}: {obj.fmt.decode()} türünden {fmt.decode()} türüne geçilemez")
+
+
+def _name_to_sha(repo: GelRepository, name: str, ref_resolve) -> str:
     name = name.strip()
     sha = name.lower()
     if len(sha) == 40 and all(c in "0123456789abcdef" for c in sha):
         return sha
 
-    for ref in ([name] if name == "HEAD" or name.startswith("refs/") else [f"refs/heads/{name}"]):
-        found = ref_resolve(repo, ref)
-        if found:
-            return found
-        if name == "HEAD":
-            raise GelError("Henüz hiç commit yok (HEAD boş bir dalı gösteriyor)")
-
+    ref = name if name == "HEAD" or name.startswith("refs/") else f"refs/heads/{name}"
+    found = ref_resolve(repo, ref)
+    if found:
+        return found
+    if name == "HEAD":
+        raise GelError("Henüz hiç commit yok (HEAD boş bir dalı gösteriyor)")
     raise GelError(f"'{name}' çözülemedi: tam SHA, HEAD veya dal adı verin (kısa SHA adım 5'te)")
