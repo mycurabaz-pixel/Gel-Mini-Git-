@@ -156,7 +156,7 @@ class LogTest(DepoTesti):
         blob = object_hash(b"x", b"blob", self.repo)
         code, _, err = run_gel("log", blob)
         self.assertEqual(code, 1)
-        self.assertIn("commit değil", err)
+        self.assertIn("geçilemez", err)
 
 
 @unittest.skipIf(shutil.which("git") is None, "git kurulu değil")

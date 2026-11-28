@@ -17,6 +17,7 @@ from gel import __version__
 from gel.commits import format_commit, format_commit_oneline, log_walk
 from gel.trees import MODE_TYPES, tree_walk
 from gel.objects import KNOWN_TYPES, object_find, object_hash, object_read
+from gel.refs import ref_list
 from gel.repository import GelError, repo_create, repo_find
 
 
@@ -40,7 +41,7 @@ def build_parser() -> argparse.ArgumentParser:
     # gel cat-file <tür> <obje>          (adım 2)
     p = sub.add_parser("cat-file", help="Bir objenin içeriğini yazdırır")
     p.add_argument("type", metavar="tür", choices=[t.decode() for t in KNOWN_TYPES], help="blob, commit, tree veya tag")
-    p.add_argument("object", metavar="obje", help="Gösterilecek obje (SHA)")
+    p.add_argument("object", metavar="obje", help="Gösterilecek obje (SHA, kısa SHA, HEAD, dal, etiket)")
 
     # gel hash-object [-w] [-t tür] <dosya>   (adım 2)
     p = sub.add_parser("hash-object", help="Dosyanın SHA'sını hesaplar, -w ile depoya yazar")
@@ -58,8 +59,19 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("-r", dest="recursive", action="store_true", help="Alt klasörlerin içine de gir")
     p.add_argument("tree", help="Tree, commit, HEAD veya dal adı")
 
+    # gel rev-parse [--type tür] <isim>...   (adım 5)
+    p = sub.add_parser("rev-parse", help="Bir ismi (HEAD, dal, etiket, kısa SHA) tam SHA'ya çevirir")
+    p.add_argument("--type", metavar="tür", choices=[t.decode() for t in KNOWN_TYPES],
+                   help="Bu türe kadar takip et (ör. commit'ten tree'ye)")
+    p.add_argument("names", metavar="isim", nargs="+", help="Çözülecek isimler; 'HEAD^{tree}' biçimi de olur")
+
+    # gel show-ref [--heads] [--tags]   (adım 5)
+    p = sub.add_parser("show-ref", help="Bütün ref'leri SHA'larıyla listeler")
+    p.add_argument("--heads", action="store_true", help="Sadece dallar")
+    p.add_argument("--tags", action="store_true", help="Sadece etiketler")
+
     # Sonraki adımlar buraya eklenecek:
-    # rev-parse (adım 5), ls-files (adım 6), add, commit (adım 7),
+    # ls-files (adım 6), add, commit (adım 7),
     # status (adım 8), branch (adım 9), checkout (adım 10)
 
     return parser
@@ -113,7 +125,7 @@ def cmd_hash_object(args: argparse.Namespace) -> int:
 
 def cmd_log(args: argparse.Namespace) -> int:
     repo = repo_find()
-    start = object_find(repo, args.commit)
+    start = object_find(repo, args.commit, fmt=b"commit")  # etiket verilirse commit'ine geç
     parts = []
     for sha, c in log_walk(repo, start):
         parts.append(format_commit_oneline(sha, c) if args.oneline else format_commit(sha, c))
@@ -129,12 +141,39 @@ def cmd_ls_tree(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_rev_parse(args: argparse.Namespace) -> int:
+    repo = repo_find()
+    for name in args.names:
+        fmt = args.type.encode() if args.type else None
+        # git'in "HEAD^{tree}" yazımı: tür ismin içinde
+        if name.endswith("}") and "^{" in name:
+            name, kind = name[:-1].split("^{", 1)
+            fmt = kind.encode()
+            if fmt not in KNOWN_TYPES:
+                raise GelError(f"Bilinmeyen tür: {kind}")
+        print(object_find(repo, name, fmt=fmt))
+    return 0
+
+
+def cmd_show_ref(args: argparse.Namespace) -> int:
+    repo = repo_find()
+    refs = ref_list(repo)
+    if args.heads or args.tags:
+        keep = (["refs/heads/"] if args.heads else []) + (["refs/tags/"] if args.tags else [])
+        refs = {r: s for r, s in refs.items() if any(r.startswith(k) for k in keep)}
+    for ref, sha in refs.items():
+        print(f"{sha} {ref}")
+    return 0 if refs else 1  # git de ref yoksa 1 ile çıkar
+
+
 COMMANDS = {
     "init": cmd_init,
     "cat-file": cmd_cat_file,
     "hash-object": cmd_hash_object,
     "log": cmd_log,
     "ls-tree": cmd_ls_tree,
+    "rev-parse": cmd_rev_parse,
+    "show-ref": cmd_show_ref,
 }
 
 

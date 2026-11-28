@@ -1,7 +1,7 @@
 # Ekipte Kişi 1'e (çekirdek) bağlı işler
 
-Son güncelleme: 28 Kasım 2026. Biten adımlar: **1, 2, 3, 4**. Kişi 1'in çekirdek adımları tamam; artık hiçbir iş Kişi 1'i beklemiyor.
-Adım 3 iş bölümünde Kişi 3'ündü ama hazırlandı (Step3\ADIM-3.md); Kişi 3 adım 5'ten devam edebilir.
+Son güncelleme: 28 Kasım 2026. Biten adımlar: **1, 2, 3, 4, 5**. Kişi 1'in çekirdek adımları tamam; artık hiçbir iş Kişi 1'i beklemiyor.
+Adım 3 ve 5 iş bölümünde Kişi 3'ündü ama hazırlandı (Step3, Step5); Kişi 3 adım 9 (`branch`) ve 7'nin commit kısmından devam edebilir.
 
 ## Durum
 
@@ -9,9 +9,9 @@ Adım 3 iş bölümünde Kişi 3'ündü ama hazırlandı (Step3\ADIM-3.md); Kiş
 | --- | --- | --- | --- | --- |
 | Herkes | Her yeni komut | 1 | CLI iskeleti, `COMMANDS`, `repo_find`, `repo_file/repo_dir`, test kalıbı | ✅ Karşılandı |
 | Kişi 3 | Adım 3: `GelCommit`, `gel log` | 2 | `GelObject`, `OBJECT_TYPES`, `object_read`, `object_write` | ✅ Adımın kendisi de bitti |
-| Kişi 3 | Adım 5: ref'ler, `rev-parse` | 2, 3 | `object_find` imzası; `refs.py` (`ref_resolve`, `head_branch`) başlangıç olarak hazır | ✅ Karşılandı, başlayabilir |
+| Kişi 3 | Adım 5: ref'ler, `rev-parse` | 2, 3 | `object_find` imzası; `refs.py` | ✅ Adımın kendisi de bitti (`rev-parse`, `show-ref`, kısa SHA, etiketler) |
 | Kişi 3 | Adım 7: `gel commit` | 3, **4** | `GelCommit` ✅; `tree_build` (index girdilerinden tree) ✅ | ✅ Karşılandı (index için Kişi 2'nin adım 6–7'si gerekli) |
-| Kişi 3 | Adım 9: `gel branch` | 3 | `ref_resolve`, `head_branch` | ✅ Karşılandı (adım 5'le birlikte) |
+| Kişi 3 | Adım 9: `gel branch` | 3 | `ref_list`, `ref_create`, `ref_delete`, `head_branch` (adım 5) | ✅ Karşılandı |
 | Kişi 3 | Adım 10: `gel checkout` | 3, **4** | `GelCommit.tree` ✅; `tree_walk` ✅ | ✅ Karşılandı (temizlik kontrolü için Kişi 2'nin status'u gerekli) |
 | Kişi 2 | Adım 6: index okuma, `ls-files` | 1 | `repo_file` (`.gel/index` yolu) | ✅ Karşılandı, başlayabilir |
 | Kişi 2 | Adım 7: `gel add` (blob yazma) | 2 | `GelBlob`, `object_hash(veri, b"blob", repo)` | ✅ Karşılandı, başlayabilir |

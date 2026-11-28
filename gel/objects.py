@@ -19,7 +19,7 @@ Ekip için sözleşme (diğer adımlar bunlara dayanıyor, imzaları değiştirm
 - object_read(repo, sha) -> GelObject
 - object_write(obj, repo=None) -> sha   (repo=None ise sadece hash hesaplar)
 - object_hash(data, fmt, repo=None) -> sha
-- object_find(repo, name, fmt=None, follow=True) -> sha   (adım 5'te genişleyecek)
+- object_find(repo, name, fmt=None, follow=True) -> sha
 - Yeni obje türü eklemek: GelObject'ten türet, fmt/serialize/deserialize yaz,
   OBJECT_TYPES sözlüğüne kaydet. (Adım 3: GelCommit, adım 4: GelTree)
 """
@@ -168,18 +168,17 @@ def object_hash(data: bytes, fmt: bytes, repo: GelRepository | None = None) -> s
 def object_find(repo: GelRepository, name: str, fmt: bytes | None = None, follow: bool = True) -> str:
     """Bir ismi tam SHA'ya çevirir.
 
-    Anlaşılan isimler:
-      - tam 40 karakterlik SHA
-      - HEAD
-      - dal adı: "main" veya "refs/heads/main"
+    İsim: tam/kısa SHA, HEAD, dal, etiket, uzak dal (bkz. refs.name_resolve).
+
     fmt verilirse (ör. b"tree") ve follow=True ise, bulunan obje başka türdeyse
-    ona doğru ilerlenir: commit -> tree (adım 4). Böylece `gel ls-tree HEAD` çalışır.
-
-    Adım 5'te (Kişi 3) kısa SHA ve etiketler eklenecek (WYAG 7.6). İmza aynı kalacak.
+    ona doğru ilerlenir:
+        etiket (tag) -> gösterdiği obje
+        commit       -> tree
+    Böylece `gel ls-tree v1.0` ya da `gel rev-parse --type tree HEAD` çalışır.
     """
-    from gel.refs import ref_resolve  # refs da repository'ye bağlı; döngü olmasın diye burada
+    from gel.refs import name_resolve  # refs da repository'ye bağlı; döngü olmasın diye burada
 
-    sha = _name_to_sha(repo, name, ref_resolve)
+    sha = name_resolve(repo, name)
     if fmt is None:
         return sha
 
@@ -189,22 +188,9 @@ def object_find(repo: GelRepository, name: str, fmt: bytes | None = None, follow
             return sha
         if not follow:
             raise GelError(f"{sha} bir {fmt.decode()} değil ({obj.fmt.decode()})")
-        if obj.fmt == b"commit" and fmt == b"tree":
+        if obj.fmt == b"tag":
+            sha = obj.kvlm[b"object"][0].decode("ascii")
+        elif obj.fmt == b"commit" and fmt == b"tree":
             sha = obj.kvlm[b"tree"][0].decode("ascii")
         else:
             raise GelError(f"{name}: {obj.fmt.decode()} türünden {fmt.decode()} türüne geçilemez")
-
-
-def _name_to_sha(repo: GelRepository, name: str, ref_resolve) -> str:
-    name = name.strip()
-    sha = name.lower()
-    if len(sha) == 40 and all(c in "0123456789abcdef" for c in sha):
-        return sha
-
-    ref = name if name == "HEAD" or name.startswith("refs/") else f"refs/heads/{name}"
-    found = ref_resolve(repo, ref)
-    if found:
-        return found
-    if name == "HEAD":
-        raise GelError("Henüz hiç commit yok (HEAD boş bir dalı gösteriyor)")
-    raise GelError(f"'{name}' çözülemedi: tam SHA, HEAD veya dal adı verin (kısa SHA adım 5'te)")

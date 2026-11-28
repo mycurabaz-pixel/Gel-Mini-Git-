@@ -113,6 +113,24 @@ class GelCommit(GelObject):
 OBJECT_TYPES[b"commit"] = GelCommit
 
 
+class GelTag(GelCommit):
+    """Açıklamalı etiket (annotated tag, `git tag -a`). Formatı commit ile aynı kvlm:
+
+        object <sha>
+        type commit
+        tag v1.0
+        tagger Ad <e@posta> 1767592984 +0300
+
+        mesaj
+    WYAG 7.2–7.3. `gel tag` komutu opsiyonel (Kişi 3); okuma burada.
+    """
+
+    fmt = b"tag"
+
+
+OBJECT_TYPES[b"tag"] = GelTag
+
+
 # --- Kişi / tarih satırı -----------------------------------------------------
 
 AYLAR = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
@@ -153,7 +171,7 @@ def log_walk(repo: GelRepository, start: str):
     def push(sha: str) -> None:
         nonlocal counter
         c = object_read(repo, sha)
-        if not isinstance(c, GelCommit):
+        if c.fmt != b"commit":  # GelTag de GelCommit'ten türediği için isinstance yetmez
             raise GelError(f"{sha} bir commit değil ({c.fmt.decode()})")
         _, ts, _ = parse_signature(c.kvlm[b"committer"][0])
         heapq.heappush(heap, (-ts, counter, sha, c))

@@ -90,14 +90,14 @@ class ObjectDeposuTest(DepoTesti):
             object_read(self.repo, "0" * 40)
 
     def test_desteklenmeyen_tur(self):
-        # Elle bir "tag" objesi yaz: sınıfı henüz yok, ama anlaşılır hata vermeli.
-        raw = b"tag 3\x00abc"
+        # Elle bilinmeyen türde bir obje yaz: anlaşılır hata vermeli.
+        raw = b"blab 3\x00abc"
         import hashlib
 
         sha = hashlib.sha1(raw).hexdigest()
         with open(object_path(self.repo, sha, mkdir=True), "wb") as f:
             f.write(zlib.compress(raw))
-        with self.assertRaisesRegex(GelError, "henüz desteklenmiyor"):
+        with self.assertRaisesRegex(GelError, "Bilinmeyen obje türü"):
             object_read(self.repo, sha)
 
     def test_object_find(self):
