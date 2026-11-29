@@ -23,6 +23,7 @@ from gel.refs import ref_list
 from gel.repository import GelError, repo_create, repo_find
 from gel.commits import commit_create
 from gel.refs import head_branch, ref_resolve
+from gel.branches import branch_create, branch_delete, branch_list
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -82,6 +83,15 @@ def build_parser() -> argparse.ArgumentParser:
     # gel commit -m <mesaj>   (adım 7, Kişi 3)
     p = sub.add_parser("commit", help="Index'teki dosyaları yeni bir commit olarak kaydeder")
     p.add_argument("-m", dest="message", metavar="mesaj", required=True, help="Commit mesajı")
+
+    # gel branch [-d | -D] [ad] [başlangıç]   (adım 9, Kişi 3)
+    p = sub.add_parser("branch", help="Dalları listeler, oluşturur veya siler")
+    g = p.add_mutually_exclusive_group()
+    g.add_argument("-d", dest="delete", action="store_true", help="Dalı sil (birleştirilmişse)")
+    g.add_argument("-D", dest="force_delete", action="store_true", help="Dalı her durumda sil")
+    p.add_argument("name", metavar="ad", nargs="?", help="Oluşturulacak veya silinecek dal")
+    p.add_argument("start", metavar="başlangıç", nargs="?", default="HEAD",
+                   help="Yeni dalın başlayacağı commit (varsayılan: HEAD)")
 
     # Sonraki adımlar buraya eklenecek:
     # add, commit (adım 7),
@@ -218,6 +228,31 @@ def cmd_commit(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_branch(args: argparse.Namespace) -> int:
+    repo = repo_find()
+
+    # gel branch -d / -D <ad>
+    if args.delete or args.force_delete:
+        if not args.name:
+            raise GelError("Silinecek dalın adını verin: gel branch -d <ad>")
+        sha = branch_delete(repo, args.name, force=args.force_delete)
+        print(f"'{args.name}' dalı silindi ({sha[:7]} idi).")
+        return 0
+
+    # gel branch <ad> [başlangıç]
+    if args.name:
+        branch_create(repo, args.name, args.start)
+        return 0
+
+    # gel branch: listele (git ile aynı biçim)
+    current = head_branch(repo)
+    if current is None:  # detached HEAD: git bunu en üstte gösterir
+        print(f"* (HEAD detached at {ref_resolve(repo, 'HEAD')[:7]})")
+    for name in branch_list(repo):
+        print(("* " if name == current else "  ") + name)
+    return 0
+
+
 COMMANDS = {
     "init": cmd_init,
     "cat-file": cmd_cat_file,
@@ -228,6 +263,7 @@ COMMANDS = {
     "show-ref": cmd_show_ref,
     "ls-files": cmd_ls_files,
     "commit": cmd_commit,
+    "branch": cmd_branch,
 }
 
 

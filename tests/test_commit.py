@@ -17,7 +17,9 @@ from tests.test_objects import DepoTesti, run_gel
 
 
 @unittest.skipIf(shutil.which("git") is None, "git kurulu değil")
-class CommitTest(DepoTesti):
+class CommitDepoTesti(DepoTesti):
+    """Kimliği ayarlanmış geçici depo + gerçek git yardımcıları. test_branch de kullanır."""
+
     def setUp(self):
         super().setUp()
         # Testler bilgisayardaki kişisel git ayarına bağlı olmasın: kimliği depoya yaz.
@@ -32,7 +34,7 @@ class CommitTest(DepoTesti):
             capture_output=True, cwd=self.tmp,
         )
         self.assertEqual(r.returncode, 0, r.stderr.decode(errors="replace"))
-        return r.stdout.decode("utf-8").strip()
+        return r.stdout.decode("utf-8").rstrip("\n")  # sadece sondaki satır sonu; baştaki boşluk kalsın
 
     def dosyalari_ekle(self, dosyalar):
         """Dosyaları oluşturur ve gerçek git ile index'e ekler (gel add gelene kadar)."""
@@ -43,6 +45,20 @@ class CommitTest(DepoTesti):
                 f.write(icerik)
         self.git("add", ".")
 
+    def commit(self, mesaj, dosyalar):
+        """Dosyaları ekleyip gel ile commit yapar, yeni commit'in SHA'sını döndürür."""
+        self.dosyalari_ekle(dosyalar)
+        code, _, err = run_gel("commit", "-m", mesaj)
+        self.assertEqual(code, 0, err)
+        return ref_resolve(self.repo, "HEAD")
+
+    def head_yaz(self, icerik):
+        """HEAD'i elle değiştirir (gel checkout gelene kadar): "ref: refs/heads/x" veya bir SHA."""
+        with open(os.path.join(self.tmp, GEL_DIR, "HEAD"), "w") as f:
+            f.write(icerik + "\n")
+
+
+class CommitTest(CommitDepoTesti):
     # --- Başarılı durumlar -----------------------------------------------------
 
     def test_ilk_commit(self):

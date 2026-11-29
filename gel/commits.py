@@ -318,3 +318,29 @@ def commit_create(repo: GelRepository, message: str) -> str:
         head_detach(repo, sha)
 
     return sha
+
+
+# =============================================================================
+# Ancestor kontrolü (Kişi 3)
+# =============================================================================
+# Kullananlar: `gel branch -d` (dal birleştirilmiş mi?), Kişi 4'ün push/pull'u
+# (fast-forward mu?): is_ancestor(repo, uzak_sha, yerel_sha)
+
+
+def is_ancestor(repo: GelRepository, ancestor: str, descendant: str) -> bool:
+    """`ancestor` commit'i `descendant`'ın geçmişinde var mı? Aynı commit ise de True.
+
+    `descendant`'tan başlayıp parent'ları geriye doğru gezer. Sadece `descendant`
+    tarafındaki commit'ler okunur; `ancestor` bu depoda olmasa bile hata vermez, False döner.
+    """
+    seen: set[str] = set()
+    stack = [descendant]
+    while stack:
+        sha = stack.pop()
+        if sha == ancestor:
+            return True
+        if sha in seen:
+            continue
+        seen.add(sha)
+        stack.extend(object_read(repo, sha).parents)
+    return False
