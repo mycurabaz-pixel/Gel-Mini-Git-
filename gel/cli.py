@@ -21,6 +21,8 @@ from gel.objects import KNOWN_TYPES, object_find, object_hash, object_read
 from gel.index import index_read, quote_path
 from gel.refs import ref_list
 from gel.repository import GelError, repo_create, repo_find
+from gel.commits import commit_create
+from gel.refs import head_branch, ref_resolve
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -76,6 +78,10 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("ls-files", help="Index'teki (staging) dosyaları listeler")
     p.add_argument("-s", "--stage", action="store_true", help="Mod, SHA ve stage ile birlikte")
     p.add_argument("--debug", action="store_true", help="Her dosyanın zaman, boyut, inode bilgileri")
+
+    # gel commit -m <mesaj>   (adım 7, Kişi 3)
+    p = sub.add_parser("commit", help="Index'teki dosyaları yeni bir commit olarak kaydeder")
+    p.add_argument("-m", dest="message", metavar="mesaj", required=True, help="Commit mesajı")
 
     # Sonraki adımlar buraya eklenecek:
     # add, commit (adım 7),
@@ -199,6 +205,19 @@ def cmd_ls_files(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_commit(args: argparse.Namespace) -> int:
+    repo = repo_find()
+    first = ref_resolve(repo, "HEAD") is None  # daha önce hiç commit yoksa bu ilk commit
+    sha = commit_create(repo, args.message)
+
+    # git gibi bir özet satırı: "[main (root-commit) 1a2b3c4] mesajın ilk satırı"
+    branch = head_branch(repo) or "detached HEAD"
+    root = " (root-commit)" if first else ""
+    title = args.message.strip().split("\n")[0]
+    print(f"[{branch}{root} {sha[:7]}] {title}")
+    return 0
+
+
 COMMANDS = {
     "init": cmd_init,
     "cat-file": cmd_cat_file,
@@ -208,6 +227,7 @@ COMMANDS = {
     "rev-parse": cmd_rev_parse,
     "show-ref": cmd_show_ref,
     "ls-files": cmd_ls_files,
+    "commit": cmd_commit,
 }
 
 

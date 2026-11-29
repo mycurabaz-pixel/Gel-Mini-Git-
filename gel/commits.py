@@ -29,9 +29,16 @@ from __future__ import annotations
 
 import heapq
 from datetime import datetime, timedelta, timezone
+import configparser
+import os
+import time
 
 from gel.objects import OBJECT_TYPES, GelObject, object_read
 from gel.repository import GelError, GelRepository
+from gel.index import index_read
+from gel.objects import object_write
+from gel.refs import head_branch, head_detach, ref_create, ref_resolve
+from gel.trees import tree_build
 
 # --- kvlm --------------------------------------------------------------------
 # Sözlükte anahtarlar bayt (b"tree", b"parent"...), değerler HER ZAMAN bayt listesi.
@@ -204,3 +211,110 @@ def format_commit(sha: str, c: GelCommit) -> str:
 def format_commit_oneline(sha: str, c: GelCommit) -> str:
     """`git log --oneline` biçimi: kısa SHA + mesajın ilk satırı."""
     return f"{sha[:7]} {c.message.split(chr(10), 1)[0]}"
+
+
+# =============================================================================
+# Adım 7: commit oluşturma (Kişi 3)
+# =============================================================================
+# `gel commit -m "mesaj"` şunları yapar:
+#   1. index'i oku (bir sonraki commit'e girecek dosyaların listesi)
+#   2. bu listeden tree'leri kur
+#   3. önceki commit'i (parent) bul
+#   4. commit objesini oluştur ve diske yaz
+#   5. şu anki dalı yeni commit'e ilerlet
+
+
+def read_global_git_config() -> configparser.ConfigParser:
+    """Bilgisayardaki genel git ayarlarını (~/.gitconfig) okur. Dosya yoksa boş döner."""
+    conf = configparser.ConfigParser(interpolation=None, strict=False)
+    path = os.path.join(os.path.expanduser("~"), ".gitconfig")
+    if os.path.isfile(path):
+        try:
+            with open(path, encoding="utf-8") as f:
+                # git satırları sekmeyle girintili yazar; configparser bunu sevmez (bkz. repository.py)
+                conf.read_string("\n".join(line.lstrip() for line in f.read().splitlines()))
+        except (OSError, UnicodeDecodeError, configparser.Error):
+            pass  # okunamıyorsa yok say; aşağıda "kim olduğunuzu bilmiyorum" hatası çıkar
+    return conf
+
+
+def read_user_identity(repo: GelRepository) -> tuple[str, str]:
+    """Commit'i yapan kişinin (ad, e-posta) bilgisini bulur.
+
+    Önce deponun kendi ayarına (.gel/config), yoksa genel git ayarına (~/.gitconfig)
+    bakar. Gerçek git de bu sırayla bakar.
+    """
+    name = repo.conf.get("user", "name", fallback=None)
+    email = repo.conf.get("user", "email", fallback=None)
+
+    if not (name and email):
+        global_conf = read_global_git_config()
+        name = name or global_conf.get("user", "name", fallback=None)
+        email = email or global_conf.get("user", "email", fallback=None)
+
+    if not (name and email):
+        raise GelError(
+            "Kim olduğunuzu bilmiyorum. Şu iki komutla ayarlayın:\n"
+            '  git config --global user.name "Adınız"\n'
+            '  git config --global user.email "eposta@ornek.com"'
+        )
+    return name, email
+
+
+def make_signature(name: str, email: str) -> bytes:
+    """Şu anki zamanla imza satırı üretir: b"Ad <e@posta> 1767592984 +0300"."""
+    ts = int(time.time())
+    offset = datetime.fromtimestamp(ts).astimezone().utcoffset()  # bilgisayarın saat dilimi
+    minutes = int(offset.total_seconds()) // 60
+    sign = "+" if minutes >= 0 else "-"
+    minutes = abs(minutes)
+    tz = f"{sign}{minutes // 60:02d}{minutes % 60:02d}"  # 180 dakika -> "+0300"
+    return f"{name} <{email}> {ts} {tz}".encode("utf-8")
+
+
+def commit_create(repo: GelRepository, message: str) -> str:
+    """Index'teki dosyalardan yeni bir commit yapar, dalı ilerletir, commit'in SHA'sını döndürür."""
+    if not message.strip():
+        raise GelError("Commit mesajı boş olamaz")
+
+    # 1. Index: (yol, mod, blob SHA) listesi. Sadece normal girdiler (stage 0);
+    #    `git add -N` ile "sonra eklenecek" diye işaretlenenler commit'e girmez.
+    index = index_read(repo)
+    entries = [(e.name, e.mode, e.sha) for e in index.entries if e.stage == 0 and not e.intent_to_add]
+    if not entries:
+        raise GelError("Kaydedilecek bir şey yok (index boş). Önce dosya ekleyin: gel add <dosya>")
+
+    # 2. Tree: klasör yapısını kur ve diske yaz
+    tree_sha = tree_build(repo, entries)
+
+    # 3. Parent: HEAD'in gösterdiği commit. İlk commit'te yoktur (None).
+    parent_sha = ref_resolve(repo, "HEAD")
+    if parent_sha is not None:
+        parent = object_read(repo, parent_sha)
+        if parent.tree == tree_sha:
+            raise GelError("Kaydedilecek değişiklik yok: index son commit ile aynı")
+
+    # 4. Commit objesi. Alanların sırası önemli: tree, parent, author, committer, mesaj.
+    name, email = read_user_identity(repo)
+    signature = make_signature(name, email)
+
+    commit = GelCommit()
+    commit.kvlm[b"tree"] = [tree_sha.encode("ascii")]
+    if parent_sha is not None:
+        commit.kvlm[b"parent"] = [parent_sha.encode("ascii")]
+    commit.kvlm[b"author"] = [signature]
+    commit.kvlm[b"committer"] = [signature]
+    if not message.endswith("\n"):
+        message += "\n"  # git mesajı hep satır sonuyla bitirir
+    commit.kvlm[None] = message.encode("utf-8")
+
+    sha = object_write(commit, repo)
+
+    # 5. Dalı ilerlet. HEAD bir dala bağlı değilse (detached) HEAD'in kendisini güncelle.
+    branch = head_branch(repo)
+    if branch is not None:
+        ref_create(repo, f"refs/heads/{branch}", sha)
+    else:
+        head_detach(repo, sha)
+
+    return sha
