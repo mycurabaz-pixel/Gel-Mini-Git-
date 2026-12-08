@@ -85,9 +85,11 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("add", help="Dosyaları index'e (staging) ekler")
     p.add_argument("paths", metavar="yol", nargs="+", help="Eklenecek dosya veya klasörler")
 
-    # gel commit -m <mesaj>   (adım 7, Kişi 3)
+    # gel commit (-m <mesaj> | --suggest)   (adım 7 Kişi 3 + ML Kişi 2)
     p = sub.add_parser("commit", help="Index'teki dosyaları yeni bir commit olarak kaydeder")
-    p.add_argument("-m", dest="message", metavar="mesaj", required=True, help="Commit mesajı")
+    g_commit = p.add_mutually_exclusive_group(required=True)
+    g_commit.add_argument("-m", dest="message", metavar="mesaj", help="Commit mesajı")
+    g_commit.add_argument("--suggest", action="store_true", help="ML modeliyle commit mesajı taslağı öner")
 
     # gel status [-s]   (adım 8, Kişi 2)
     p = sub.add_parser("status", help="Çalışma klasörü ve index durumunu gösterir")
@@ -247,13 +249,33 @@ def cmd_status(args: argparse.Namespace) -> int:
 
 def cmd_commit(args: argparse.Namespace) -> int:
     repo = repo_find()
+    message = args.message
+
+    if args.suggest:
+        # İzole ML modülü: yalnızca --suggest istendiğinde yüklenir
+        from gel.ml.suggest import suggest_commit
+
+        s = suggest_commit(repo)
+        alternatives = ", ".join(f"{lbl} %{prob * 100:.0f}" for lbl, prob in s.top_predictions)
+        print(f"Önerilen tür: {s.commit_type} ({alternatives})")
+        print(f"Önerilen mesaj: {s.message}")
+        try:
+            answer = input("Onaylamak için Enter, düzenlemek için yeni mesaj yazın (iptal için 'q'): ").strip()
+        except (EOFError, KeyboardInterrupt):
+            print("\nCommit iptal edildi.")
+            return 1
+        if answer.lower() in ("q", "iptal"):
+            print("Commit iptal edildi.")
+            return 1
+        message = answer if answer else s.message
+
     first = ref_resolve(repo, "HEAD") is None  # daha önce hiç commit yoksa bu ilk commit
-    sha = commit_create(repo, args.message)
+    sha = commit_create(repo, message)
 
     # git gibi bir özet satırı: "[main (root-commit) 1a2b3c4] mesajın ilk satırı"
     branch = head_branch(repo) or "detached HEAD"
     root = " (root-commit)" if first else ""
-    title = args.message.strip().split("\n")[0]
+    title = message.strip().split("\n")[0]
     print(f"[{branch}{root} {sha[:7]}] {title}")
     return 0
 
