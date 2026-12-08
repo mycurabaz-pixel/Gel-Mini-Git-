@@ -18,7 +18,7 @@ from gel import __version__
 from gel.commits import format_commit, format_commit_oneline, log_walk
 from gel.trees import MODE_TYPES, tree_walk
 from gel.objects import KNOWN_TYPES, object_find, object_hash, object_read
-from gel.index import index_read, quote_path
+from gel.index import index_add, index_read, quote_path
 from gel.refs import ref_list
 from gel.repository import GelError, repo_create, repo_find
 from gel.commits import commit_create
@@ -79,6 +79,10 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("ls-files", help="Index'teki (staging) dosyaları listeler")
     p.add_argument("-s", "--stage", action="store_true", help="Mod, SHA ve stage ile birlikte")
     p.add_argument("--debug", action="store_true", help="Her dosyanın zaman, boyut, inode bilgileri")
+
+    # gel add <dosya/klasör>...   (adım 7, Kişi 2)
+    p = sub.add_parser("add", help="Dosyaları index'e (staging) ekler")
+    p.add_argument("paths", metavar="yol", nargs="+", help="Eklenecek dosya veya klasörler")
 
     # gel commit -m <mesaj>   (adım 7, Kişi 3)
     p = sub.add_parser("commit", help="Index'teki dosyaları yeni bir commit olarak kaydeder")
@@ -215,6 +219,12 @@ def cmd_ls_files(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_add(args: argparse.Namespace) -> int:
+    repo = repo_find()
+    index_add(repo, args.paths)
+    return 0
+
+
 def cmd_commit(args: argparse.Namespace) -> int:
     repo = repo_find()
     first = ref_resolve(repo, "HEAD") is None  # daha önce hiç commit yoksa bu ilk commit
@@ -262,6 +272,7 @@ COMMANDS = {
     "rev-parse": cmd_rev_parse,
     "show-ref": cmd_show_ref,
     "ls-files": cmd_ls_files,
+    "add": cmd_add,
     "commit": cmd_commit,
     "branch": cmd_branch,
 }
