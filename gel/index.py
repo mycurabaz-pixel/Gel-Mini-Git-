@@ -41,10 +41,12 @@ from __future__ import annotations
 
 import hashlib
 import os
+import stat
 import struct
 from dataclasses import dataclass, field
 
-from gel.repository import GelError, GelRepository, repo_path
+from gel.objects import object_hash
+from gel.repository import GEL_DIR, GelError, GelRepository, repo_path
 
 INDEX_SIGNATURE = b"DIRC"
 
@@ -180,6 +182,209 @@ def index_read(repo: GelRepository) -> GelIndex:
 def index_to_dict(index: GelIndex) -> dict[str, str]:
     """{"src/main.py": "<blob sha>"}: status'ta HEAD (tree_to_dict) ile karşılaştırmak için."""
     return {e.name: e.sha for e in index.entries if e.stage == 0}
+
+
+# =============================================================================
+# Adım 7: index yazma ve `gel add` (Kişi 2)
+# =============================================================================
+
+
+def _entry_sort_key(entry: GelIndexEntry) -> tuple[bytes, int]:
+    """Git'in index sıralama anahtarı: UTF-8 yol baytları, sonra stage."""
+    return (entry.name.encode("utf-8", errors="surrogateescape"), entry.stage)
+
+
+def index_serialize(index: GelIndex) -> bytes:
+    """GelIndex nesnesini gerçek git uyumlu ikili `.gel/index` baytlarına çevirir."""
+    entries = sorted(index.entries, key=_entry_sort_key)
+    needs_v3 = any(e.skip_worktree or e.intent_to_add for e in entries)
+    version = 3 if needs_v3 else 2
+
+    parts = [INDEX_SIGNATURE, struct.pack(">II", version, len(entries))]
+
+    for e in entries:
+        name_bytes = e.name.encode("utf-8", errors="surrogateescape")
+        ext_flags = 0
+        if e.skip_worktree:
+            ext_flags |= EXT_SKIP_WORKTREE
+        if e.intent_to_add:
+            ext_flags |= EXT_INTENT_TO_ADD
+
+        flags = min(len(name_bytes), FLAG_NAME_MASK) | ((e.stage & 0x3) << 12)
+        if e.assume_valid:
+            flags |= FLAG_ASSUME_VALID
+        if ext_flags:
+            flags |= FLAG_EXTENDED
+
+        head = _ENTRY_HEAD.pack(
+            e.ctime[0] & 0xFFFFFFFF,
+            e.ctime[1] & 0xFFFFFFFF,
+            e.mtime[0] & 0xFFFFFFFF,
+            e.mtime[1] & 0xFFFFFFFF,
+            e.dev & 0xFFFFFFFF,
+            e.ino & 0xFFFFFFFF,
+            int(e.mode, 8) & 0xFFFFFFFF,
+            e.uid & 0xFFFFFFFF,
+            e.gid & 0xFFFFFFFF,
+            e.size & 0xFFFFFFFF,
+            bytes.fromhex(e.sha),
+            flags,
+        )
+        entry_bytes = head + (struct.pack(">H", ext_flags) if ext_flags else b"") + name_bytes
+        # Girdi uzunluğu 8'in katı olana kadar en az 1, en çok 8 adet \0 eklenir.
+        pad = 8 - (len(entry_bytes) % 8)
+        parts.append(entry_bytes + b"\x00" * pad)
+
+    body = b"".join(parts)
+    return body + hashlib.sha1(body).digest()
+
+
+def index_write(repo: GelRepository, index: GelIndex) -> None:
+    """Index'i `.gel/index` dosyasına atomik olarak yazar (sağlama toplamı dahil)."""
+    index.entries.sort(key=_entry_sort_key)
+    index.version = 3 if any(e.skip_worktree or e.intent_to_add for e in index.entries) else 2
+    # Girdiler değiştiğinde eski TREE önbelleği geçersiz olur; git eksik TREE'yi kendi hesaplar.
+    index.extensions = []
+
+    raw = index_serialize(index)
+    path = index_path(repo)
+    tmp_path = path + ".lock"
+    try:
+        with open(tmp_path, "wb") as f:
+            f.write(raw)
+        os.replace(tmp_path, path)
+    except OSError:
+        if os.path.exists(tmp_path):
+            os.remove(tmp_path)
+        raise
+
+
+def _entry_from_file(
+    repo: GelRepository,
+    abs_path: str,
+    rel_name: str,
+    filemode: bool,
+    existing_mode: str | None = None,
+) -> GelIndexEntry:
+    """Diskteki bir dosyayı blob olarak depoya yazar ve GelIndexEntry üretir."""
+    st = os.lstat(abs_path)
+    if stat.S_ISLNK(st.st_mode):
+        data = os.readlink(abs_path).encode("utf-8", errors="surrogateescape")
+        mode = "120000"
+        size = len(data)
+    else:
+        try:
+            with open(abs_path, "rb") as f:
+                data = f.read()
+        except OSError as e:
+            raise GelError(f"Dosya okunamadı: {rel_name} ({e.strerror})")
+        if filemode:
+            mode = "100755" if (st.st_mode & 0o111) else "100644"
+        else:
+            mode = existing_mode if existing_mode in ("100644", "100755") else "100644"
+        size = st.st_size
+
+    sha = object_hash(data, b"blob", repo)
+    return GelIndexEntry(
+        ctime=(st.st_ctime_ns // 1_000_000_000, st.st_ctime_ns % 1_000_000_000),
+        mtime=(st.st_mtime_ns // 1_000_000_000, st.st_mtime_ns % 1_000_000_000),
+        dev=st.st_dev & 0xFFFFFFFF,
+        ino=st.st_ino & 0xFFFFFFFF,
+        mode=mode,
+        uid=st.st_uid & 0xFFFFFFFF,
+        gid=st.st_gid & 0xFFFFFFFF,
+        size=size & 0xFFFFFFFF,
+        sha=sha,
+        name=rel_name,
+    )
+
+
+def index_add(repo: GelRepository, paths: list[str]) -> list[str]:
+    """Verilen dosya veya klasörleri blob olarak kaydedip `.gel/index`'i günceller.
+
+    Klasör verildiğinde içindeki tüm dosyalar (`.gel/` hariç) eklenir ve o klasör
+    altında önceden takip edilip diskten silinmiş dosyalar index'ten çıkarılır.
+    """
+    if not paths:
+        raise GelError("Eklenecek en az bir dosya veya klasör belirtin")
+
+    worktree = os.path.realpath(repo.worktree)
+    cwd = os.path.realpath(".")
+    filemode = repo.conf.getboolean("core", "filemode", fallback=False)
+
+    index = index_read(repo)
+    # Normal girdileri (stage=0) yol -> girdi sözlüğünde tut, stage!=0 varsa koru
+    by_name: dict[str, GelIndexEntry] = {e.name: e for e in index.entries if e.stage == 0}
+    other_stages = [e for e in index.entries if e.stage != 0]
+
+    changed: list[str] = []
+
+    def add_single_file(abs_file: str, rel_name: str) -> None:
+        # Önceden aynı adda klasör girdileri varsa temizle
+        prefix = rel_name + "/"
+        for k in [k for k in by_name if k.startswith(prefix)]:
+            del by_name[k]
+        old = by_name.get(rel_name)
+        by_name[rel_name] = _entry_from_file(
+            repo, abs_file, rel_name, filemode, existing_mode=old.mode if old else None
+        )
+        changed.append(rel_name)
+
+    for raw_path in paths:
+        raw_abs = os.path.normpath(os.path.join(cwd, raw_path))
+        if os.path.islink(raw_abs):
+            abs_p = os.path.join(os.path.realpath(os.path.dirname(raw_abs)), os.path.basename(raw_abs))
+        else:
+            abs_p = os.path.realpath(raw_abs)
+        if abs_p != worktree and not abs_p.startswith(worktree + os.sep):
+            raise GelError(f"'{raw_path}' depo klasörünün dışında")
+
+        rel = "" if abs_p == worktree else os.path.relpath(abs_p, worktree).replace(os.sep, "/")
+        if rel == GEL_DIR or rel.startswith(GEL_DIR + "/"):
+            raise GelError(f"'{GEL_DIR}' klasörü index'e eklenemez")
+
+        if os.path.islink(abs_p) or os.path.isfile(abs_p):
+            add_single_file(abs_p, rel)
+        elif os.path.isdir(abs_p):
+            # Önceden aynı adda dosya girdisi varsa temizle
+            if rel and rel in by_name:
+                del by_name[rel]
+
+            seen_in_dir: set[str] = set()
+            for root, dirs, files in os.walk(abs_p):
+                dirs[:] = sorted(
+                    d for d in dirs if d != GEL_DIR and os.path.join(root, d) != os.path.join(worktree, GEL_DIR)
+                )
+                for fname in sorted(files):
+                    full = os.path.join(root, fname)
+                    frel = os.path.relpath(full, worktree).replace(os.sep, "/")
+                    seen_in_dir.add(frel)
+                    add_single_file(full, frel)
+
+            # Bu klasör altında önceden index'te olup diskten silinenleri çıkar
+            prefix = "" if not rel else rel + "/"
+            for k in [k for k in by_name if k.startswith(prefix) and k not in seen_in_dir]:
+                del by_name[k]
+                changed.append(k)
+        else:
+            # Diskte yok: index'te varsa silinmeyi stage'le, yoksa hata ver
+            if rel in by_name:
+                del by_name[rel]
+                changed.append(rel)
+            else:
+                # Klasör silinmiş olabilir (altındaki girdiler index'te duruyorsa)
+                prefix = rel + "/"
+                removed = [k for k in by_name if k.startswith(prefix)]
+                if removed:
+                    for k in removed:
+                        del by_name[k]
+                        changed.append(k)
+                else:
+                    raise GelError(f"Dosya bulunamadı: '{raw_path}'")
+
+    index.entries = list(by_name.values()) + other_stages
+    index_write(repo, index)
+    return changed
 
 
 # --- Yol yazımı (git'in "C tarzı" tırnaklaması) ---------------------------------
