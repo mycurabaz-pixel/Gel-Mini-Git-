@@ -1,0 +1,406 @@
+{
+  "dataset": {
+    "total_samples": 5679,
+    "train_samples": 4543,
+    "test_samples": 1136,
+    "per_repo": {
+      "commitizen": 725,
+      "pinia": 1103,
+      "vue-router": 1215,
+      "vite": 1665,
+      "angular-cli": 971
+    },
+    "class_distribution": {
+      "docs": 1535,
+      "fix": 1480,
+      "feat": 603,
+      "refactor": 662,
+      "test": 480,
+      "chore": 919
+    },
+    "labels": [
+      "feat",
+      "fix",
+      "docs",
+      "test",
+      "refactor",
+      "chore"
+    ]
+  },
+  "selected_model": "logistic_regression",
+  "model_size_kb": 591.9,
+  "models": {
+    "baseline_most_frequent": {
+      "accuracy": 0.2702,
+      "macro_f1": 0.0709,
+      "weighted_f1": 0.115,
+      "confusion_matrix": [
+        [
+          0,
+          0,
+          121,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          296,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          307,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          96,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          132,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          184,
+          0,
+          0,
+          0
+        ]
+      ],
+      "per_class": {
+        "feat": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 121
+        },
+        "fix": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 296
+        },
+        "docs": {
+          "precision": 0.2702,
+          "recall": 1.0,
+          "f1": 0.4255,
+          "support": 307
+        },
+        "test": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 96
+        },
+        "refactor": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 132
+        },
+        "chore": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 184
+        }
+      }
+    },
+    "logistic_regression": {
+      "accuracy": 0.7509,
+      "macro_f1": 0.7117,
+      "weighted_f1": 0.7484,
+      "confusion_matrix": [
+        [
+          61,
+          43,
+          3,
+          1,
+          9,
+          4
+        ],
+        [
+          16,
+          225,
+          5,
+          8,
+          23,
+          19
+        ],
+        [
+          1,
+          2,
+          288,
+          0,
+          2,
+          14
+        ],
+        [
+          1,
+          19,
+          0,
+          68,
+          5,
+          3
+        ],
+        [
+          11,
+          39,
+          2,
+          3,
+          70,
+          7
+        ],
+        [
+          5,
+          15,
+          8,
+          8,
+          7,
+          141
+        ]
+      ],
+      "per_class": {
+        "feat": {
+          "precision": 0.6421,
+          "recall": 0.5041,
+          "f1": 0.5648,
+          "support": 121
+        },
+        "fix": {
+          "precision": 0.656,
+          "recall": 0.7601,
+          "f1": 0.7042,
+          "support": 296
+        },
+        "docs": {
+          "precision": 0.9412,
+          "recall": 0.9381,
+          "f1": 0.9396,
+          "support": 307
+        },
+        "test": {
+          "precision": 0.7727,
+          "recall": 0.7083,
+          "f1": 0.7391,
+          "support": 96
+        },
+        "refactor": {
+          "precision": 0.6034,
+          "recall": 0.5303,
+          "f1": 0.5645,
+          "support": 132
+        },
+        "chore": {
+          "precision": 0.75,
+          "recall": 0.7663,
+          "f1": 0.7581,
+          "support": 184
+        }
+      }
+    },
+    "naive_bayes_complement": {
+      "accuracy": 0.6505,
+      "macro_f1": 0.5705,
+      "weighted_f1": 0.6319,
+      "confusion_matrix": [
+        [
+          18,
+          53,
+          14,
+          8,
+          14,
+          14
+        ],
+        [
+          12,
+          191,
+          7,
+          30,
+          32,
+          24
+        ],
+        [
+          0,
+          3,
+          294,
+          0,
+          4,
+          6
+        ],
+        [
+          2,
+          26,
+          1,
+          61,
+          2,
+          4
+        ],
+        [
+          5,
+          55,
+          2,
+          5,
+          58,
+          7
+        ],
+        [
+          3,
+          18,
+          27,
+          8,
+          11,
+          117
+        ]
+      ],
+      "per_class": {
+        "feat": {
+          "precision": 0.45,
+          "recall": 0.1488,
+          "f1": 0.2236,
+          "support": 121
+        },
+        "fix": {
+          "precision": 0.552,
+          "recall": 0.6453,
+          "f1": 0.595,
+          "support": 296
+        },
+        "docs": {
+          "precision": 0.8522,
+          "recall": 0.9577,
+          "f1": 0.9018,
+          "support": 307
+        },
+        "test": {
+          "precision": 0.5446,
+          "recall": 0.6354,
+          "f1": 0.5865,
+          "support": 96
+        },
+        "refactor": {
+          "precision": 0.4793,
+          "recall": 0.4394,
+          "f1": 0.4585,
+          "support": 132
+        },
+        "chore": {
+          "precision": 0.6802,
+          "recall": 0.6359,
+          "f1": 0.6573,
+          "support": 184
+        }
+      }
+    },
+    "linear_svc": {
+      "accuracy": 0.7447,
+      "macro_f1": 0.7061,
+      "weighted_f1": 0.7432,
+      "confusion_matrix": [
+        [
+          63,
+          39,
+          3,
+          1,
+          11,
+          4
+        ],
+        [
+          21,
+          213,
+          5,
+          13,
+          25,
+          19
+        ],
+        [
+          1,
+          2,
+          288,
+          0,
+          2,
+          14
+        ],
+        [
+          1,
+          16,
+          0,
+          69,
+          6,
+          4
+        ],
+        [
+          12,
+          37,
+          2,
+          3,
+          71,
+          7
+        ],
+        [
+          5,
+          14,
+          7,
+          8,
+          8,
+          142
+        ]
+      ],
+      "per_class": {
+        "feat": {
+          "precision": 0.6117,
+          "recall": 0.5207,
+          "f1": 0.5625,
+          "support": 121
+        },
+        "fix": {
+          "precision": 0.6636,
+          "recall": 0.7196,
+          "f1": 0.6904,
+          "support": 296
+        },
+        "docs": {
+          "precision": 0.9443,
+          "recall": 0.9381,
+          "f1": 0.9412,
+          "support": 307
+        },
+        "test": {
+          "precision": 0.734,
+          "recall": 0.7188,
+          "f1": 0.7263,
+          "support": 96
+        },
+        "refactor": {
+          "precision": 0.5772,
+          "recall": 0.5379,
+          "f1": 0.5569,
+          "support": 132
+        },
+        "chore": {
+          "precision": 0.7474,
+          "recall": 0.7717,
+          "f1": 0.7594,
+          "support": 184
+        }
+      }
+    }
+  }
+}
