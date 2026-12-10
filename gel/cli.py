@@ -26,6 +26,7 @@ from gel.commits import commit_create
 from gel.refs import head_branch, ref_resolve
 from gel.branches import branch_create, branch_delete, branch_list
 from gel.checkout import checkout, checkout_new_branch
+from gel.rm import rm
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -109,6 +110,13 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("checkout", help="Başka bir dala (veya commit'e) geçer, çalışma klasörünü günceller")
     p.add_argument("-b", dest="new_branch", action="store_true", help="Bu adla yeni dal aç ve ona geç")
     p.add_argument("target", metavar="dal", help="Geçilecek dal (ya da commit); -b ile yeni dalın adı")
+
+    # gel rm [--cached] [-f] [-r] <yol>...   (opsiyonel, Kişi 3)
+    p = sub.add_parser("rm", help="Dosyaları takipten çıkarır (ve diskten siler)")
+    p.add_argument("--cached", action="store_true", help="Sadece index'ten çıkar, dosya diskte kalsın")
+    p.add_argument("-f", "--force", action="store_true", help="Kaydedilmemiş değişiklik olsa bile sil")
+    p.add_argument("-r", dest="recursive", action="store_true", help="Klasörlerin içindekileri de sil")
+    p.add_argument("paths", metavar="yol", nargs="+", help="Silinecek dosya veya klasörler")
 
     # Sonraki adımlar buraya eklenecek:
     # add, commit (adım 7),
@@ -320,6 +328,13 @@ def cmd_checkout(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_rm(args: argparse.Namespace) -> int:
+    repo = repo_find()
+    for name in rm(repo, args.paths, cached=args.cached, force=args.force, recursive=args.recursive):
+        print(f"rm '{name}'")  # git ile aynı çıktı
+    return 0
+
+
 COMMANDS = {
     "init": cmd_init,
     "cat-file": cmd_cat_file,
@@ -334,6 +349,7 @@ COMMANDS = {
     "commit": cmd_commit,
     "branch": cmd_branch,
     "checkout": cmd_checkout,
+    "rm": cmd_rm,
 }
 
 
