@@ -25,6 +25,7 @@ from gel.repository import GelError, repo_create, repo_find
 from gel.commits import commit_create
 from gel.refs import head_branch, ref_resolve
 from gel.branches import branch_create, branch_delete, branch_list
+from gel.checkout import checkout, checkout_new_branch
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -103,6 +104,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("name", metavar="ad", nargs="?", help="Oluşturulacak veya silinecek dal")
     p.add_argument("start", metavar="başlangıç", nargs="?", default="HEAD",
                    help="Yeni dalın başlayacağı commit (varsayılan: HEAD)")
+
+    # gel checkout <dal|commit>  /  gel checkout -b <yeni-dal>   (adım 10, Kişi 3)
+    p = sub.add_parser("checkout", help="Başka bir dala (veya commit'e) geçer, çalışma klasörünü günceller")
+    p.add_argument("-b", dest="new_branch", action="store_true", help="Bu adla yeni dal aç ve ona geç")
+    p.add_argument("target", metavar="dal", help="Geçilecek dal (ya da commit); -b ile yeni dalın adı")
 
     # Sonraki adımlar buraya eklenecek:
     # add, commit (adım 7),
@@ -305,6 +311,15 @@ def cmd_branch(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_checkout(args: argparse.Namespace) -> int:
+    repo = repo_find()
+    if args.new_branch:
+        print(checkout_new_branch(repo, args.target))
+    else:
+        print(checkout(repo, args.target))
+    return 0
+
+
 COMMANDS = {
     "init": cmd_init,
     "cat-file": cmd_cat_file,
@@ -318,6 +333,7 @@ COMMANDS = {
     "status": cmd_status,
     "commit": cmd_commit,
     "branch": cmd_branch,
+    "checkout": cmd_checkout,
 }
 
 
