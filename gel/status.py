@@ -26,6 +26,7 @@ from gel.objects import object_find, object_hash
 from gel.refs import head_branch, ref_resolve
 from gel.repository import GEL_DIR, GelRepository
 from gel.trees import tree_to_dict
+from gel.ignore import is_ignored, load_ignore_rules
 
 
 @dataclass
@@ -135,6 +136,8 @@ def repo_status(repo: GelRepository) -> RepoStatus:
     # 5. Çalışma klasörü − Index (Untracked files)
     wt_files = _worktree_files(repo)
     untracked = sorted(p for p in wt_files if p not in all_indexed)
+    ignore_rules = load_ignore_rules(repo)  # .gelignore: görmezden gelinenleri listeleme (Kişi 3)
+    untracked = [p for p in untracked if not is_ignored(ignore_rules, p)]
 
     return RepoStatus(
         branch=branch,

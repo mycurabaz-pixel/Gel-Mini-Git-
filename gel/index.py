@@ -47,6 +47,7 @@ from dataclasses import dataclass, field
 
 from gel.objects import object_hash
 from gel.repository import GEL_DIR, GelError, GelRepository, repo_path
+from gel.ignore import is_ignored, load_ignore_rules
 
 INDEX_SIGNATURE = b"DIRC"
 
@@ -351,6 +352,7 @@ def index_add(repo: GelRepository, paths: list[str]) -> list[str]:
                 del by_name[rel]
 
             seen_in_dir: set[str] = set()
+            ignore_rules = load_ignore_rules(repo)  # .gelignore (Kişi 3)
             for root, dirs, files in os.walk(abs_p):
                 dirs[:] = sorted(
                     d for d in dirs if d != GEL_DIR and os.path.join(root, d) != os.path.join(worktree, GEL_DIR)
@@ -358,6 +360,8 @@ def index_add(repo: GelRepository, paths: list[str]) -> list[str]:
                 for fname in sorted(files):
                     full = os.path.join(root, fname)
                     frel = os.path.relpath(full, worktree).replace(os.sep, "/")
+                    if frel not in by_name and is_ignored(ignore_rules, frel):
+                        continue  # .gelignore: takip edilmeyen ve görmezden gelinen dosyayı ekleme (Kişi 3)
                     seen_in_dir.add(frel)
                     add_single_file(full, frel)
 

@@ -25,6 +25,10 @@ from gel.repository import GelError, repo_create, repo_find
 from gel.commits import commit_create
 from gel.refs import head_branch, ref_resolve
 from gel.branches import branch_create, branch_delete, branch_list
+from gel.checkout import checkout, checkout_new_branch
+from gel.rm import rm
+from gel.tags import tag_create, tag_delete, tag_list
+from gel.ignore import is_ignored, load_ignore_rules
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -103,6 +107,30 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("name", metavar="ad", nargs="?", help="Oluşturulacak veya silinecek dal")
     p.add_argument("start", metavar="başlangıç", nargs="?", default="HEAD",
                    help="Yeni dalın başlayacağı commit (varsayılan: HEAD)")
+
+    # gel checkout <dal|commit>  /  gel checkout -b <yeni-dal>   (adım 10, Kişi 3)
+    p = sub.add_parser("checkout", help="Başka bir dala (veya commit'e) geçer, çalışma klasörünü günceller")
+    p.add_argument("-b", dest="new_branch", action="store_true", help="Bu adla yeni dal aç ve ona geç")
+    p.add_argument("target", metavar="dal", help="Geçilecek dal (ya da commit); -b ile yeni dalın adı")
+
+    # gel rm [--cached] [-f] [-r] <yol>...   (opsiyonel, Kişi 3)
+    p = sub.add_parser("rm", help="Dosyaları takipten çıkarır (ve diskten siler)")
+    p.add_argument("--cached", action="store_true", help="Sadece index'ten çıkar, dosya diskte kalsın")
+    p.add_argument("-f", "--force", action="store_true", help="Kaydedilmemiş değişiklik olsa bile sil")
+    p.add_argument("-r", dest="recursive", action="store_true", help="Klasörlerin içindekileri de sil")
+    p.add_argument("paths", metavar="yol", nargs="+", help="Silinecek dosya veya klasörler")
+
+    # gel tag [-a] [-m mesaj] [ad] [commit]  /  gel tag -d <ad>   (opsiyonel, Kişi 3)
+    p = sub.add_parser("tag", help="Etiketleri listeler, oluşturur veya siler")
+    p.add_argument("-a", dest="annotated", action="store_true", help="Açıklamalı etiket (-m ile mesaj)")
+    p.add_argument("-m", dest="message", metavar="mesaj", help="Etiket mesajı (açıklamalı etiket yapar)")
+    p.add_argument("-d", dest="delete", action="store_true", help="Etiketi sil")
+    p.add_argument("name", metavar="ad", nargs="?", help="Etiket adı")
+    p.add_argument("target", metavar="commit", nargs="?", default="HEAD", help="Etiketlenecek commit (varsayılan: HEAD)")
+
+    # gel check-ignore <yol>...   (opsiyonel .gelignore, Kişi 3)
+    p = sub.add_parser("check-ignore", help=".gelignore'a göre görmezden gelinen yolları yazar")
+    p.add_argument("paths", metavar="yol", nargs="+", help="Kontrol edilecek yollar")
 
     # Sonraki adımlar buraya eklenecek:
     # add, commit (adım 7),
@@ -305,6 +333,61 @@ def cmd_branch(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_checkout(args: argparse.Namespace) -> int:
+    repo = repo_find()
+    if args.new_branch:
+        print(checkout_new_branch(repo, args.target))
+    else:
+        print(checkout(repo, args.target))
+    return 0
+
+
+def cmd_rm(args: argparse.Namespace) -> int:
+    repo = repo_find()
+    for name in rm(repo, args.paths, cached=args.cached, force=args.force, recursive=args.recursive):
+        print(f"rm '{name}'")  # git ile aynı çıktı
+    return 0
+
+
+def cmd_tag(args: argparse.Namespace) -> int:
+    repo = repo_find()
+
+    if args.delete:
+        if not args.name:
+            raise GelError("Silinecek etiketin adını verin: gel tag -d <ad>")
+        sha = tag_delete(repo, args.name)
+        print(f"'{args.name}' etiketi silindi ({sha[:7]} idi).")
+        return 0
+
+    if args.name:
+        if args.annotated and args.message is None:
+            raise GelError("Açıklamalı etiket için mesaj verin: gel tag -a <ad> -m <mesaj>")
+        tag_create(repo, args.name, args.target, message=args.message)
+        return 0
+
+    if args.annotated or args.message is not None:
+        raise GelError("Etiket adı verin: gel tag -a <ad> -m <mesaj>")
+    for name in tag_list(repo):
+        print(name)
+    return 0
+
+
+def cmd_check_ignore(args: argparse.Namespace) -> int:
+    repo = repo_find()
+    rules = load_ignore_rules(repo)
+    worktree = os.path.realpath(repo.worktree)
+    found = False
+    for raw in args.paths:
+        abs_p = os.path.normpath(os.path.join(os.path.realpath("."), raw))
+        if abs_p != worktree and not abs_p.startswith(worktree + os.sep):
+            raise GelError(f"'{raw}' depo klasörünün dışında")
+        rel = os.path.relpath(abs_p, worktree).replace(os.sep, "/")
+        if rel != "." and is_ignored(rules, rel, is_dir=os.path.isdir(abs_p)):
+            print(raw)  # git gibi: kullanıcının yazdığı biçimde
+            found = True
+    return 0 if found else 1  # git de hiçbiri görmezden gelinmiyorsa 1 ile çıkar
+
+
 COMMANDS = {
     "init": cmd_init,
     "cat-file": cmd_cat_file,
@@ -318,6 +401,10 @@ COMMANDS = {
     "status": cmd_status,
     "commit": cmd_commit,
     "branch": cmd_branch,
+    "checkout": cmd_checkout,
+    "rm": cmd_rm,
+    "tag": cmd_tag,
+    "check-ignore": cmd_check_ignore,
 }
 
 
