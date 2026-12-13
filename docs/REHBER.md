@@ -4,7 +4,7 @@
 > nasıl test edilir. **Her adım bitince güncellenir** (en alttaki "Güncelleme günlüğü"ne bakın).
 > Adımların ayrıntılı anlatımı `StepN\ADIM-N.md` dosyalarında; bu rehber onların haritası.
 
-**Son güncelleme:** 28 Kasım 2026 · **Sürüm:** gel 0.6.0 · **Durum:** 10 adımın 6'sı bitti · **Test:** 99/99
+**Son güncelleme:** 13 Aralık 2026 · **Sürüm:** gel 1.0.0 · **Durum:** 10 adımın 10'u + uzak depolar (Kişi 4) + ML bitti · **Test:** 224/224
 
 ---
 
@@ -52,15 +52,16 @@ gel, Python ile yazılmış küçük bir git. İleri programlama dersi için 4 k
 | 4 | Tree objesi | `ls-tree` | Kişi 1 | ✅ | `trees.py` | `test_tree.py` (16) |
 | 5 | Ref'ler, isim çözme | `rev-parse`, `show-ref` | Kişi 3 | ✅ | `refs.py` | `test_refs.py` (20) |
 | 6 | Index okuma | `ls-files` | Kişi 2 | ✅ | `index.py` | `test_index.py` (20) |
-| 7 | Index yazma, commit | `add`, `commit -m` | Kişi 2 + 3 | ⏳ | — | — |
-| 8 | Durum | `status` | Kişi 2 | ⏳ | — | — |
-| 9 | Dallar | `branch` | Kişi 3 | ⏳ | — | — |
-| 10 | Dal değiştirme | `checkout` | Kişi 3 | ⏳ | — | — |
+| 7 | Index yazma, commit | `add`, `commit -m` | Kişi 2 + 3 | ✅ | `index.py`, `commits.py` | `test_add.py` (14), `test_commit.py` (7) |
+| 8 | Durum | `status` | Kişi 2 | ✅ | `status.py` | `test_status.py` (9) |
+| 9 | Dallar | `branch` | Kişi 3 | ✅ | `branches.py` | `test_branch.py` (19) |
+| 10 | Dal değiştirme | `checkout` | Kişi 3 | ✅ | `checkout.py` | `test_checkout.py` (16) |
+| 11 | Uzak depolar | `remote`, `fetch`, `push`, `pull`, `clone`, `init --bare` | Kişi 4 | ✅ | `remote.py` | `test_remote.py` (25) |
+| ML | Commit mesajı önerisi | `commit --suggest` | Kişi 2 | ✅ | `diff.py`, `ml/` | `test_ml.py` (9) |
+| + | Opsiyonel | `rm`, `tag`, `check-ignore` (`.gelignore`) | Kişi 3 | ✅ | `rm.py`, `tags.py`, `ignore.py` | `test_rm.py` (10), `test_tag.py` (9), `test_ignore.py` (7) |
 
-Sonra: Kişi 4'ün `remote add`, `fetch`, `push`, `pull` işleri ve Kişi 2'nin `commit --suggest` (ML) işi.
-
-**Takvim kapıları:** 29 Kas (adım 1–2) ✅ · 3 Ara (`init → add → commit → log` zinciri, adım 3,4,6,7) ·
-6 Ara (yerel çekirdek tamam, adım 5,8,9,10) · 9 Ara push/pull · 10 Ara kod dondurma · 12 Ara teslim.
+**Takvim kapıları:** 29 Kas (adım 1–2) ✅ · 3 Ara (`init → add → commit → log` zinciri) ✅ ·
+6 Ara (yerel çekirdek) ✅ 10 Ara'da · 9 Ara push/pull ✅ 13 Ara'da · 12 Ara teslim.
 
 Kimin neyi beklediği: `Step2\BAGIMLILIKLAR.md`.
 
@@ -74,7 +75,7 @@ D:\GelMiniGit\
 │   ├── gel\          kaynak kod (Python paketi)
 │   ├── tests\        otomatik testler
 │   └── pyproject.toml  `pip install -e .` ile `gel` komutunu kurar
-├── Step1\ ... Step6\ ← her adımın anlatımı (ADIM-N.md) ve o anki kodun zip'i
+├── Step1\ ... StepN\ ← her adımın anlatımı (ADIM-N.md) ve o anki kodun zip'i
 ├── Denemeler\        ← elle deneme depoları (deneme2, deneme3, ...)
 └── _repo\            ← GitHub'a push edilen kopya (dokunmayın, push thread'i yönetiyor)
 ```
@@ -86,7 +87,7 @@ proje\
 ├── a.txt              çalışma klasörü: sizin dosyalarınız
 └── .gel\
     ├── HEAD           "ref: refs/heads/main"   hangi daldayız
-    ├── config         [core] ayarları, ileride [remote "origin"]
+    ├── config         [core], [user], [remote "origin"], [branch "main"] ayarları
     ├── description
     ├── info\exclude   ".gel/"  (git kendi klasörümüzü dosya sanmasın)
     ├── objects\       bütün içerik: blob, tree, commit, tag (zlib'li)
@@ -95,7 +96,11 @@ proje\
     │   ├── heads\main      dalın gösterdiği commit SHA'sı
     │   └── tags\v1.0
     ├── packed-refs    (varsa) git gc sonrası ref'ler tek dosyada
-    └── index          staging alanı: git add yazar (gel add adım 7), gel ls-files okur (adım 6)
+    ├── refs\remotes\origin\main   fetch'in getirdiği uzak dal (adım 11)
+    └── index          staging alanı: gel add yazar (adım 7), gel ls-files / status okur
+
+Bare (merkez) depo (`gel init --bare merkez`): `.gel` klasörü yok, `HEAD`, `config`, `objects\`,
+`refs\` doğrudan `merkez\` içinde durur. Çalışma klasörü yoktur; sadece push/fetch için.
 ```
 
 ## 4. Kurulum (Windows)
@@ -116,8 +121,11 @@ Her yeni terminalde:
 ```powershell
 cd D:\GelMiniGit\gel
 .venv\Scripts\activate        # satır başında (.venv) görünmeli
-gel --version                 # gel 0.6.0
+gel --version                 # gel 1.0.0
 ```
+
+`gel commit --suggest` (ML) için ek paketler (bir kere): `pip install -e ".[ml]"`
+(scikit-learn, joblib). Bunlar olmadan da gel'in bütün diğer komutları çalışır.
 
 `pip install -e .` bir kere yeterli: `-e` ("editable") sayesinde `gel` komutu doğrudan
 `D:\GelMiniGit\gel\gel\` içindeki kodu çalıştırır. Kod değişince tekrar kurmaya gerek yok.
@@ -137,23 +145,38 @@ gel yukarı doğru `.gel` klasörünü arar. `gel --help` ve `gel <komut> --help
 | `gel rev-parse [--type tür] isim...` | İsmi tam SHA'ya çevirir | `gel rev-parse HEAD "v1.0^{commit}"` | 5 |
 | `gel show-ref [--heads] [--tags]` | Bütün dallar ve etiketler | `gel show-ref --tags` | 5 |
 | `gel ls-files [-s] [--debug]` | Index'teki (staging) dosyalar; `-s` mod+SHA, `--debug` zaman/boyut | `gel ls-files -s` | 6 |
+| `gel add yol...` | Dosyaları (klasör de olur) index'e ekler | `gel add .` | 7 |
+| `gel commit -m mesaj` | Index'ten yeni commit | `gel commit -m "ilk"` | 7 |
+| `gel commit --suggest` | ML ile mesaj önerir, onay ister | `gel commit --suggest` | ML |
+| `gel status [-s]` | Staged / unstaged / untracked | `gel status -s` | 8 |
+| `gel branch [-d\|-D] [ad] [başlangıç]` | Dalları listeler, açar, siler | `gel branch yan` | 9 |
+| `gel checkout [-b] dal/commit` | Dala ya da commit'e geçer; `-b` yeni dal açıp geçer | `gel checkout -b yan` | 10 |
+| `gel rm [--cached] [-r] [-f] yol...` | Takipten çıkarır (ve diskten siler) | `gel rm --cached a.log` | + |
+| `gel tag [-a] [-m mesaj] [ad] [commit]`, `gel tag -d ad` | Etiketler | `gel tag -a v1.0 -m "sürüm"` | + |
+| `gel check-ignore yol...` | `.gelignore`'a göre görmezden gelinenleri yazar | `gel check-ignore x.log` | + |
+| `gel init --bare klasör` | Çalışma klasörü olmayan merkez depo | `gel init --bare D:\GelMiniGit\merkez` | 11 |
+| `gel remote [-v]`, `gel remote add ad klasör`, `gel remote remove ad` | Uzak depolar | `gel remote add origin ../merkez` | 11 |
+| `gel fetch [uzak]` | Uzaktaki dalları `origin/<dal>` olarak getirir, yerel dala dokunmaz | `gel fetch` | 11 |
+| `gel push [-u] [uzak] [dal]` | Dalı gönderir (sadece fast-forward) | `gel push -u origin main` | 11 |
+| `gel pull [uzak] [dal]` | fetch + fast-forward | `gel pull` | 11 |
+| `gel clone kaynak [hedef]` | Depoyu kopyalar (init + remote + fetch + checkout) | `gel clone ../merkez kopya` | 11 |
 
 **İsim yazabileceğiniz her yerde** (cat-file, log, ls-tree, rev-parse) şunlar geçerli:
 tam SHA, en az 4 harflik kısa SHA, `HEAD`, dal adı (`main`), etiket (`v1.0`), uzak dal (`origin/main`),
 tam ref (`refs/heads/main`). `rev-parse`'ta ayrıca `isim^{tree}` / `isim^{commit}`.
 PowerShell'de `{}` içeren isimleri tırnağa alın: `"HEAD^{tree}"`.
 
-**Henüz olmayanlar:** `add`, `commit`, `status`, `branch`, `checkout` (adım 7–10). O yüzden
-denemelerde commit'leri şimdilik gerçek git ile atıyoruz (aşağıdaki bölüm).
+**Kapsam dışı:** `merge`, `rebase`, `diff` komutu, ağ üzerinden (http/ssh) uzak depo, pack dosyaları.
+Push ve pull sadece fast-forward; iki taraf ayrıldıysa hata verir.
 
 ## 6. Baştan sona bir deneme
 
-Bütün mevcut komutları bir arada görmek için (5 dakika):
+Bütün komutları bir arada görmek için (10 dakika). Artık gerçek git sadece **karşılaştırma** için kullanılıyor.
 
 ```powershell
 cd D:\GelMiniGit\gel; .venv\Scripts\activate
-gel init D:\GelMiniGit\Denemeler\genel
-cd D:\GelMiniGit\Denemeler\genel
+cd D:\GelMiniGit\Denemeler
+gel init genel; cd genel
 $g = "--git-dir=.gel", "--work-tree=."      # git'i gel deposunda çalıştırmak için kısayol
 
 # Adım 2: dosya içeriği -> blob
@@ -161,53 +184,67 @@ Set-Content -NoNewline -Path a.txt -Value "merhaba`n"
 gel hash-object -w a.txt                     # e995d8e1c89654fd0a6453c2da61fb6e9da262e6
 gel cat-file blob e995d8e                    # merhaba
 
-# Commit'leri şimdilik git ile at (gel commit adım 7'de)
-mkdir src
+# Adım 7-8: add, status, commit
+mkdir src | Out-Null
 Set-Content -NoNewline -Path src\main.py -Value "print(1)`n"
-git @g add .
-git @g commit -m "ilk commit"
-git @g tag -a v1.0 -m "ilk sürüm"
-git @g branch yan
+gel status                                   # untracked
+gel add .
+gel status -s                                # A  a.txt / A  src/main.py
+gel commit -m "ilk commit"
+gel tag -a v1.0 -m "ilk sürüm"
+
+# Adım 9-10: dallar
+gel checkout -b yan
+Set-Content -NoNewline -Path yan.txt -Value "yan`n"
+gel add yan.txt; gel commit -m "yan dalda"
+gel checkout main                            # yan.txt diskten kalkar
 Set-Content -NoNewline -Path a.txt -Value "merhaba dunya`n"
-git @g commit -a -m "ikinci commit"
+gel add a.txt; gel commit -m "ikinci commit" # (ya da: gel commit --suggest)
+gel branch
 
-# Adım 3: geçmiş
-gel log
+# Adım 3-6: okuma komutları
 gel log --oneline
-gel cat-file commit HEAD
-
-# Adım 4: tree
-gel ls-tree HEAD
 gel ls-tree -r HEAD
-
-# Adım 5: isimler
 gel show-ref
 gel rev-parse HEAD yan v1.0 "v1.0^{commit}" "HEAD^{tree}"
-
-# Adım 6: index (git add'in yazdığı staging alanı)
-gel ls-files
 gel ls-files -s
 
+# Adım 11: merkez depo, push, clone, pull
+gel init --bare ..\merkez
+gel remote add origin ../merkez
+gel push -u origin main
+cd ..; gel clone merkez kopya; cd kopya
+Set-Content -NoNewline -Path k.txt -Value "kopyadan`n"
+gel add k.txt; gel commit -m "kopyadan"; gel push
+cd ..\genel; gel pull                        # Fast-forward, k.txt geldi
+
 # Hepsini git ile karşılaştır: aynı olmalı
-git @g log
-git @g ls-tree -r HEAD
-git @g show-ref
-git @g ls-files -s
+git @g log --oneline
+git @g status -s
 git @g fsck                                  # boş çıktı = depo sağlam
+git --git-dir=..\merkez fsck
 ```
 
-Git "Please tell me who you are" derse bir kere:
-`git config --global user.name "Adınız"` ve `git config --global user.email "siz@ornek.com"`.
+gel ya da git "Please tell me who you are" derse bir kere:
+`git config --global user.name "Adınız"` ve `git config --global user.email "siz@ornek.com"`
+(gel kimliği `.gel\config [user]`'dan, yoksa buradan okur).
 
 ## 7. Kod haritası: hangi dosya ne yapar
 
-Okuma sırası önerisi: `repository.py` → `objects.py` → `commits.py` → `trees.py` → `refs.py` → `index.py` → `cli.py`.
+Okuma sırası önerisi: `repository.py` → `objects.py` → `commits.py` → `trees.py` → `refs.py` → `index.py` →
+`status.py` → `branches.py` → `checkout.py` → `remote.py` → `cli.py`.
 Her dosyanın başındaki açıklama, WYAG'ın hangi bölümüne karşılık geldiğini ve disk formatını anlatıyor.
 
 ```
 cli.py  (komut satırı: argümanları okur, aşağıdakileri çağırır, çıktıyı basar)
   │
-  ├── index.py     .gel/index (staging) okuma         (repository'yi kullanır)
+  ├── remote.py    remote, fetch, push, pull, clone   (checkout, commits.is_ancestor, refs)
+  ├── checkout.py  checkout_tree, dal değiştirme      (status, index, trees, refs)
+  ├── branches.py  dal listele/aç/sil                  (refs, commits.is_ancestor)
+  ├── rm.py, tags.py, ignore.py   opsiyonel komutlar
+  ├── ml/          commit --suggest (scikit-learn)     (diff.py: HEAD ↔ index farkı)
+  ├── status.py    HEAD ↔ index ↔ çalışma klasörü     (index, trees, ignore)
+  ├── index.py     .gel/index okuma/yazma, add        (objects'i kullanır)
   ├── refs.py      isim -> SHA, dallar, HEAD          (repository'yi kullanır)
   ├── trees.py     tree objesi                         (objects'i kullanır)
   ├── commits.py   commit ve tag objeleri, log         (objects'i kullanır)
@@ -227,6 +264,8 @@ cli.py  (komut satırı: argümanları okur, aşağıdakileri çağırır, çık
 | `repo_create(path)` | `gel init`: klasör yapısını, HEAD'i, config'i yazar. |
 | `repo_find(path=".")` | Yukarı doğru çıkarak `.gel` olan ilk klasörü bulur. |
 | `repo_config_write(repo)` | `repo.conf`'u diske geri yazar (remote add için). |
+| `repo_create(path, bare=True)`, `GelRepository(path, bare=True)` | Bare (merkez) depo: `.gitdir` doğrudan klasörün kendisi, `.worktree` None. |
+| `repo_open(path)` | Klasördeki depoyu açar (normal ya da bare); yukarı çıkmaz. Uzak depo için. |
 
 ### `gel/objects.py`: object deposu (adım 2)
 
@@ -286,7 +325,50 @@ cli.py  (komut satırı: argümanları okur, aşağıdakileri çağırır, çık
 | `index_read(repo)` | `.gel/index`'i okur; dosya yoksa boş index. |
 | `index_to_dict(index)` | `{"src/main.py": sha}`: status'ta HEAD ile karşılaştırmak için. |
 | `quote_path(ad, quotepath)` | Git'in yol yazımı: `"\303\247al...md"` (status de kullanacak). |
-| `index_write` | **Henüz yok**, adım 7'de Kişi 2 ekleyecek. |
+| `index_serialize / index_write` | `GelIndex` → ikili dosya; önce `.lock`'a yazar (adım 7, Kişi 2). |
+| `index_add(repo, yollar)` | `gel add`: dosyaları blob olarak yazar, index'i günceller. |
+
+### `gel/commits.py`: commit yazma (adım 7, Kişi 3)
+
+| İsim | Ne işe yarar |
+| --- | --- |
+| `read_user_identity(repo)` | Ad/e-posta: `.gel/config [user]`, yoksa `~/.gitconfig`. |
+| `commit_create(repo, mesaj)` | index → `tree_build` → commit objesi → dalı ilerletir. |
+| `is_ancestor(repo, ata, torun)` | Ata commit torunun geçmişinde mi? (`branch -d`, push/pull fast-forward) |
+
+### `gel/status.py`: durum (adım 8, Kişi 2)
+
+| İsim | Ne işe yarar |
+| --- | --- |
+| `repo_status(repo)` | `RepoStatus`: `branch`, `head_sha`, `staged`, `unstaged`, `untracked`, `is_clean`. |
+| `format_status / format_status_short` | `git status` ve `git status -s` ile aynı metin. |
+
+### `gel/branches.py`, `gel/checkout.py`: dallar (adım 9–10, Kişi 3)
+
+| İsim | Ne işe yarar |
+| --- | --- |
+| `branch_list / branch_create / branch_delete` | `gel branch`; `-d` birleştirilmemiş dalı reddeder. |
+| `checkout_tree(repo, sha)` | Çalışma klasörü + index'i commit'e eşitler, HEAD'e dokunmaz. Pull da kullanır. |
+| `checkout / checkout_new_branch` | `gel checkout <dal/commit>`, `gel checkout -b <ad>`. |
+
+### `gel/remote.py`: uzak depolar (adım 11, Kişi 4)
+
+| İsim | Ne işe yarar |
+| --- | --- |
+| `remote_list / remote_add / remote_remove / remote_open` | `[remote "ad"]` ayarları; uzak depoyu açma. |
+| `upstream_get / upstream_set` | `[branch "main"] remote/merge` (push `-u`). |
+| `reachable(kaynak, sha, hedef)` | Commit'ten ulaşılan ve hedefte olmayan objeler. |
+| `copy_objects(kaynak, hedef, sha)` | Eksik obje dosyalarını kopyalar. |
+| `fetch / push / pull / clone` | Komutların kendisi; push/pull sadece fast-forward. |
+
+### `gel/diff.py`, `gel/ml/`: commit önerisi (ML, Kişi 2)
+
+| İsim | Ne işe yarar |
+| --- | --- |
+| `staged_diff(repo)` | HEAD ↔ index farkı (dosyalar, eklenen/silinen satırlar). |
+| `ml/suggest.py` → `suggest_commit(repo)` | Modeli yükler, tür (feat, fix, docs, ...) ve mesaj taslağı önerir. |
+| `ml/collect.py`, `ml/train.py` | Veri toplama (Conventional Commits kullanan 5 açık kaynak depo, 5679 örnek) ve eğitim. |
+| `ml/model.joblib`, `ml/metrics.json` | Eğitilmiş lojistik regresyon: doğruluk %75, macro F1 0,71 (en sık sınıf tahmini: %27). |
 
 ### `gel/cli.py`: komut satırı
 
@@ -356,6 +438,47 @@ Her adımda: **ne yaptık**, **kodu anlamak için nereye bakmalı**, **akılda t
   Index düz bir liste: klasör girdisi yok, `src/main.py` tam yol olarak durur.
 - **Doğrulama:** `gel ls-files`, `-s`, `--debug` = git'inkiler, `git add -N` (sürüm 3) ve commit sonrası `TREE` uzantısıyla da.
 
+### Adım 7: Index yazma, `add`, `commit` (`ADIM-7.md`)
+
+- **Ne yaptık:** gel kendi index'ini yazıyor ve commit atıyor; artık gerçek git'e ihtiyaç yok. (Kişi 2 + Kişi 3)
+- **Bakılacak kod:** `index.py` → `index_serialize`, `index_write`, `index_add`; `commits.py` → `commit_create`.
+- **Püf nokta:** index önce `.lock` dosyasına yazılır; commit alanlarının sırası SHA'yı belirler.
+- **Doğrulama:** gel'in commit'inin tree'si = `git write-tree`; `git fsck --strict` temiz.
+
+### Adım 8: `status` (`ADIM-8.md`)
+
+- **Ne yaptık:** HEAD ↔ index ↔ çalışma klasörü karşılaştırması, uzun ve kısa çıktı. (Kişi 2)
+- **Bakılacak kod:** `status.py` → `repo_status`.
+- **Püf nokta:** `RepoStatus.is_clean`, checkout ve pull'un "kaydedilmemiş değişiklik var mı" kontrolü.
+- **Doğrulama:** `gel status -s` = `git status -s`.
+
+### Adım 9: `branch` (`ADIM-9.md`)
+
+- **Ne yaptık:** dal listeleme, açma, `-d`/`-D` ile silme. (Kişi 3)
+- **Bakılacak kod:** `branches.py`, `commits.py` → `is_ancestor`.
+- **Püf nokta:** `-d` dalın commit'i HEAD'in geçmişinde değilse reddeder.
+- **Doğrulama:** `gel branch` = `git branch`.
+
+### Adım 10: `checkout` (+ `rm`, `tag`, `.gelignore`) (`ADIM-10.md`)
+
+- **Ne yaptık:** dal/commit değiştirme, `-b`; opsiyonel `rm`, `tag`, `check-ignore`. (Kişi 3)
+- **Bakılacak kod:** `checkout.py` → `checkout_tree` (sil → yaz → index'i baştan yaz).
+- **Püf nokta:** kaydedilmemiş değişiklik ya da ezilecek untracked dosya varsa reddeder.
+- **Doğrulama:** checkout sonrası `git status` temiz, dosyalar o commit'teki gibi.
+
+### Adım 11: Uzak depolar (`ADIM-11.md`)
+
+- **Ne yaptık:** `init --bare`, `remote`, `fetch`, `push [-u]`, `pull`, `clone`. Uzak depo = yerel klasör. (Kişi 4)
+- **Bakılacak kod:** `remote.py` → `reachable`, `push` (önce objeler sonra ref), `pull` (önce `checkout_tree` sonra dal).
+- **Püf nokta:** sadece fast-forward; ayrılmış dallarda push/pull hata verir (merge kapsam dışı).
+- **Doğrulama:** `git --git-dir=merkez fsck` temiz; gerçek `git clone merkez` gel'in merkezini kopyalayabiliyor.
+
+### ML: `commit --suggest`
+
+- **Ne yaptık:** staged diff'ten commit türünü (feat, fix, docs, refactor, test, chore) tahmin edip mesaj taslağı öneren model. (Kişi 2)
+- **Bakılacak kod:** `diff.py` → `staged_diff`; `ml/features.py`; `ml/suggest.py`.
+- **Püf nokta:** ML paketleri sadece `--suggest`'te yüklenir; çekirdek gel stdlib ile çalışır.
+
 ## 9. Test etme
 
 ### 9.1 Otomatik testler: her değişiklikten sonra
@@ -370,7 +493,8 @@ py -m unittest tests.test_refs.KomutTest              # bir sınıf
 py -m unittest tests.test_refs.KomutTest.test_rev_parse   # tek test
 ```
 
-Şu an **99 test**. Git kurulu değilse git ile karşılaştıran 28 test `skipped` olur.
+Şu an **224 test**. ML paketleri (scikit-learn) kurulu değilse 4 ML testi `skipped` olur;
+git kurulu değilse git ile karşılaştıran testler de atlanır.
 
 | Dosya | Ne test ediyor |
 | --- | --- |
@@ -380,6 +504,12 @@ py -m unittest tests.test_refs.KomutTest.test_rev_parse   # tek test
 | `tests/test_tree.py` | tree formatı, sıralama kuralı, yardımcılar, `git ls-tree`/`write-tree` ile birebir |
 | `tests/test_refs.py` | ref yazma/okuma, packed-refs, kısa SHA, etiketler, `git rev-parse`/`show-ref` ile birebir |
 | `tests/test_index.py` | index formatı (dolgu, v3, uzantılar, bozuk dosya), yol tırnaklama, `git ls-files` ile birebir |
+| `tests/test_add.py`, `tests/test_commit.py` | index yazma, `gel add`, `gel commit`, git'in okuyabilmesi |
+| `tests/test_status.py` | staged/unstaged/untracked, kısa çıktı, git ile birebir |
+| `tests/test_branch.py`, `tests/test_checkout.py` | dallar, `is_ancestor`, checkout ve reddedilen durumlar |
+| `tests/test_rm.py`, `tests/test_tag.py`, `tests/test_ignore.py` | opsiyonel komutlar |
+| `tests/test_remote.py` | bare init, remote, push (fast-forward, red), fetch, pull, clone, git ile kontrol |
+| `tests/test_ml.py` | öznitelikler, staged diff, model önerisi |
 
 **Test sonucu nasıl okunur:**
 
@@ -423,7 +553,11 @@ git @g fsck                                           # gel'in yazdığı objele
 | `gel --version` eski sürüm | Başka bir klasörün `.venv`'i aktif. `D:\GelMiniGit\gel` içinde `pip install -e .` |
 | hash-object SHA'sı git'ten farklı | 1) Dosyayı `echo` ile yazdınız (PowerShell UTF-16 yazar), `Set-Content -NoNewline` kullanın. 2) git'i `--no-filters` ile çağırın (Windows'ta autocrlf). |
 | `gel: hata: Bir gel deposunun içinde değilsiniz` | `.gel` olan klasörün içinde (ya da altında) değilsiniz. |
-| `gel: hata: Henüz hiç commit yok` | HEAD'in gösterdiği dalda commit yok. `gel commit` adım 7'de; şimdilik `git @g commit`. |
+| `gel: hata: Henüz hiç commit yok` | HEAD'in gösterdiği dalda commit yok. Önce `gel add` + `gel commit`. |
+| `gönderilemedi: ... fast-forward değil` | Uzakta sizde olmayan commit var. `gel pull`; o da "ayrılmış" derse merge yok, commit'lerden birini yeniden yapın. |
+| `Uzak depoda 'main' dalı şu an açık` | Push hedefi çalışma klasörlü bir depo. Merkezi `gel init --bare` ile kurun. |
+| `Kaydedilmemiş değişiklikler var` (checkout/pull) | Önce `gel add` + `gel commit` ya da değişikliği geri alın. |
+| `commit --suggest`: `No module named sklearn` | `pip install -e ".[ml]"` |
 | `'abc' bulunamadı` | Kısa SHA en az 4 harf olmalı ya da öyle bir dal/etiket yok. |
 | `gel ls-files` Türkçe adı `"\303\247..."` diye yazıyor | Hata değil, git de öyle yazar. Düz görmek için `git @g config core.quotepath false`. |
 | `Bozuk index: sağlama toplamı tutmuyor` | `.gel\index` elle değişmiş ya da yarım yazılmış. `git @g reset` (ya da `git @g read-tree HEAD`) yeniden yazar. |
@@ -444,12 +578,13 @@ Herkes aynı kalıbı kullanır (adım 6'dan itibaren Kişi 2, 3, 4 için):
 
 ## 12. Sıradaki adımlar
 
-| # | Ne | Kullanacağı hazır fonksiyonlar |
-| --- | --- | --- |
-| 7 | `add` (index yazma: `index_write`) + `commit -m` | `index_read`, `GelIndexEntry`, `object_hash(..., b"blob", repo)`, `tree_build`, `GelCommit`, `ref_create`, `head_branch` |
-| 8 | `status` | `index_to_dict(index_read(repo))`, `tree_to_dict(repo, object_find(repo, "HEAD", fmt=b"tree"))`, `head_branch`, `quote_path` |
-| 9 | `branch` (listele, oluştur, `-d`) | `ref_list(repo, "refs/heads")`, `ref_create`, `ref_delete` |
-| 10 | `checkout <dal>` | `tree_walk`, `object_read`, `head_set_branch`, status'un "temiz mi" kontrolü |
+Bütün adımlar bitti. Teslimden önce kalanlar:
+
+| Ne | Not |
+| --- | --- |
+| Herkes kendi bilgisayarında `py -m unittest` | 224 test, OK |
+| Bölüm 6'daki denemeyi baştan sona çalıştırma | Sunum için de kullanılabilir |
+| ML modelini yeniden eğitmek (isteğe bağlı) | `py -m gel.ml.collect --out veri.jsonl`, sonra `py -m gel.ml.train --data veri.jsonl` |
 
 ## 13. Güncelleme günlüğü
 
@@ -457,3 +592,4 @@ Herkes aynı kalıbı kullanır (adım 6'dan itibaren Kişi 2, 3, 4 için):
 | --- | --- |
 | 28 Kas 2026 | Rehber oluşturuldu (adım 1–5 sonrası, gel 0.5.0, 78 test). |
 | 28 Kas 2026 | Adım 6: `index.py`, `gel ls-files [-s] [--debug]`, girintili config düzeltmesi. gel 0.6.0, 99 test. Bölüm 2, 3, 5, 6, 7, 8, 9, 10, 12 güncellendi. |
+| 13 Ara 2026 | Selim'in PR #3'ü (adım 10 checkout, rm, tag, .gelignore) main'e alındı. Adım 11 (Kişi 4): `remote.py`, `init --bare`, `remote`, `fetch`, `push`, `pull`, `clone`. ADIM-7…11 rehberleri eklendi. gel 1.0.0, 224 test. Bütün bölümler güncellendi. |
