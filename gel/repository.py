@@ -26,14 +26,21 @@ class GelError(Exception):
 class GelRepository:
     """Bir gel deposu: çalışma klasörü (worktree) + içindeki .gel klasörü."""
 
-    def __init__(self, path: str, force: bool = False):
-        self.worktree = os.path.abspath(path)
-        self.gitdir = os.path.join(self.worktree, GEL_DIR)
+    def __init__(self, path: str, force: bool = False, bare: bool = False):
+        # bare=True: çalışma klasörü olmayan depo (uzak depo / "merkez" için, Kişi 4).
+        # Bu durumda `path` doğrudan .gel'in içeriğidir (HEAD, objects/, refs/ orada durur).
+        self.bare = bare
+        if bare:
+            self.worktree = None
+            self.gitdir = os.path.abspath(path)
+        else:
+            self.worktree = os.path.abspath(path)
+            self.gitdir = os.path.join(self.worktree, GEL_DIR)
 
         # force=True sadece repo_create sırasında kullanılır: henüz .gel yokken
         # nesneyi oluşturabilmek için kontrolleri atlarız.
         if not (force or os.path.isdir(self.gitdir)):
-            raise GelError(f"Bir gel deposu değil: {self.worktree}")
+            raise GelError(f"Bir gel deposu değil: {self.worktree or self.gitdir}")
 
         self.conf = configparser.ConfigParser()
         cf = repo_file(self, "config")
@@ -108,28 +115,33 @@ def repo_config_write(repo: GelRepository) -> None:
 # --- init --------------------------------------------------------------------
 
 
-def repo_default_config() -> configparser.ConfigParser:
+def repo_default_config(bare: bool = False) -> configparser.ConfigParser:
     """Gerçek git'in `git init` ile yazdığı ayarların sade hali."""
     ret = configparser.ConfigParser()
     ret.add_section("core")
     ret.set("core", "repositoryformatversion", "0")
     ret.set("core", "filemode", "false")
-    ret.set("core", "bare", "false")
+    ret.set("core", "bare", "true" if bare else "false")
     return ret
 
 
-def repo_create(path: str) -> GelRepository:
-    """`path` içinde yeni bir depo oluşturur ve döndürür."""
-    repo = GelRepository(path, force=True)
+def repo_create(path: str, bare: bool = False) -> GelRepository:
+    """`path` içinde yeni bir depo oluşturur ve döndürür.
+
+    bare=True (`gel init --bare`): çalışma klasörü olmayan, sadece push/fetch için kullanılan
+    "merkez" depo. .gel klasörü açılmaz, git'in dosyaları doğrudan `path`'e yazılır.
+    """
+    repo = GelRepository(path, force=True, bare=bare)
 
     # Önce hedefin uygun olduğundan emin ol.
-    if os.path.exists(repo.worktree):
-        if not os.path.isdir(repo.worktree):
+    top = repo.gitdir if bare else repo.worktree
+    if os.path.exists(top):
+        if not os.path.isdir(top):
             raise GelError(f"Klasör değil: {path}")
         if os.path.exists(repo.gitdir) and os.listdir(repo.gitdir):
-            raise GelError(f"Zaten bir gel deposu var: {repo.gitdir}")
+            raise GelError(f"Zaten bir gel deposu var (ya da klasör boş değil): {repo.gitdir}")
     else:
-        os.makedirs(repo.worktree)
+        os.makedirs(top)
 
     # Git'in beklediği klasörler.
     repo_dir(repo, "branches", mkdir=True)
@@ -146,6 +158,11 @@ def repo_create(path: str) -> GelRepository:
     with open(repo_file(repo, "HEAD"), "w") as f:
         f.write("ref: refs/heads/main\n")
 
+    if bare:
+        repo.conf = repo_default_config(bare=True)
+        repo_config_write(repo)
+        return repo
+
     # .gel/info/exclude: gerçek git bunu ignore listesi olarak okur.
     # .gel'i yazarız ki `git --git-dir=.gel status` kendi klasörümüzü
     # "takip edilmeyen dosya" diye göstermesin.
@@ -159,6 +176,18 @@ def repo_create(path: str) -> GelRepository:
     repo_config_write(repo)
 
     return repo
+
+
+def repo_open(path: str) -> GelRepository:
+    """`path`teki depoyu açar: içinde .gel varsa normal depo, yoksa bare depo olarak dener.
+
+    Uzak depoyu (remote) açmak için kullanılır (Kişi 4). Yukarı klasörlere çıkmaz.
+    """
+    if os.path.isdir(os.path.join(path, GEL_DIR)):
+        return GelRepository(path)
+    if all(os.path.exists(os.path.join(path, p)) for p in ("HEAD", "objects", "refs", "config")):
+        return GelRepository(path, bare=True)
+    raise GelError(f"Bir gel deposu değil: {path}")
 
 
 # --- Depoyu bulma ------------------------------------------------------------

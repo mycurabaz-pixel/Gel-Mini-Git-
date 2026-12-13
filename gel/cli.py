@@ -29,6 +29,7 @@ from gel.checkout import checkout, checkout_new_branch
 from gel.rm import rm
 from gel.tags import tag_create, tag_delete, tag_list
 from gel.ignore import is_ignored, load_ignore_rules
+from gel.remote import clone, fetch, pull, push, remote_add, remote_list, remote_remove, remote_url
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -47,6 +48,7 @@ def build_parser() -> argparse.ArgumentParser:
         default=".",
         help="Deponun oluşturulacağı klasör (varsayılan: bulunduğunuz klasör)",
     )
+    p.add_argument("--bare", action="store_true", help="Çalışma klasörü olmayan merkez depo (push/pull için)")
 
     # gel cat-file <tür> <obje>          (adım 2)
     p = sub.add_parser("cat-file", help="Bir objenin içeriğini yazdırır")
@@ -132,9 +134,36 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("check-ignore", help=".gelignore'a göre görmezden gelinen yolları yazar")
     p.add_argument("paths", metavar="yol", nargs="+", help="Kontrol edilecek yollar")
 
-    # Sonraki adımlar buraya eklenecek:
-    # add, commit (adım 7),
-    # status (adım 8), branch (adım 9), checkout (adım 10)
+    # gel remote [-v]  /  gel remote add <ad> <klasör>  /  gel remote remove <ad>   (Kişi 4)
+    p = sub.add_parser("remote", help="Uzak depoları listeler, ekler veya siler")
+    p.add_argument("-v", "--verbose", action="store_true", help="Adresleriyle birlikte listele")
+    rsub = p.add_subparsers(dest="remote_command", metavar="<alt komut>")
+    rp = rsub.add_parser("add", help="Yeni uzak depo ekle")
+    rp.add_argument("name", metavar="ad", help="Uzak deponun adı (genelde origin)")
+    rp.add_argument("url", metavar="klasör", help="Uzak deponun klasörü (ör. D:/GelMiniGit/merkez)")
+    rp = rsub.add_parser("remove", aliases=["rm"], help="Uzak depoyu sil")
+    rp.add_argument("name", metavar="ad")
+
+    # gel fetch [uzak]   (Kişi 4)
+    p = sub.add_parser("fetch", help="Uzak depodaki dalları ve objeleri getirir (yerel dallara dokunmaz)")
+    p.add_argument("remote", metavar="uzak", nargs="?", default="origin", help="Varsayılan: origin")
+
+    # gel push [-u] [uzak] [dal]   (Kişi 4)
+    p = sub.add_parser("push", help="Dalı uzak depoya gönderir (sadece fast-forward)")
+    p.add_argument("-u", "--set-upstream", dest="set_upstream", action="store_true",
+                   help="Bu dal bundan sonra o uzak dalı takip etsin")
+    p.add_argument("remote", metavar="uzak", nargs="?", help="Varsayılan: takip edilen ya da origin")
+    p.add_argument("branch", metavar="dal", nargs="?", help="Varsayılan: şu anki dal")
+
+    # gel pull [uzak] [dal]   (Kişi 4)
+    p = sub.add_parser("pull", help="fetch + şu anki dalı fast-forward ile günceller")
+    p.add_argument("remote", metavar="uzak", nargs="?", help="Varsayılan: takip edilen ya da origin")
+    p.add_argument("branch", metavar="dal", nargs="?", help="Uzaktaki dal (varsayılan: aynı ad)")
+
+    # gel clone <kaynak> [hedef]   (Kişi 4)
+    p = sub.add_parser("clone", help="Bir depoyu yeni bir klasöre kopyalar")
+    p.add_argument("source", metavar="kaynak", help="Kopyalanacak depo klasörü")
+    p.add_argument("target", metavar="hedef", nargs="?", help="Yeni klasör (varsayılan: kaynağın adı)")
 
     return parser
 
@@ -143,8 +172,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def cmd_init(args: argparse.Namespace) -> int:
-    repo = repo_create(args.path)
-    print(f"Boş gel deposu oluşturuldu: {repo.gitdir}")
+    repo = repo_create(args.path, bare=args.bare)
+    print(f"Boş {'bare ' if args.bare else ''}gel deposu oluşturuldu: {repo.gitdir}")
     return 0
 
 
@@ -388,6 +417,49 @@ def cmd_check_ignore(args: argparse.Namespace) -> int:
     return 0 if found else 1  # git de hiçbiri görmezden gelinmiyorsa 1 ile çıkar
 
 
+def cmd_remote(args: argparse.Namespace) -> int:
+    repo = repo_find()
+    if args.remote_command == "add":
+        remote_add(repo, args.name, args.url)
+    elif args.remote_command in ("remove", "rm"):
+        remote_remove(repo, args.name)
+    else:
+        for name, url in remote_list(repo).items():
+            if args.verbose:
+                print(f"{name}\t{url} (fetch)")
+                print(f"{name}\t{url} (push)")
+            else:
+                print(name)
+    return 0
+
+
+def cmd_fetch(args: argparse.Namespace) -> int:
+    repo = repo_find()
+    lines = fetch(repo, args.remote)
+    if lines:
+        print(f"From {remote_url(repo, args.remote)}")
+        print("\n".join(lines))
+    return 0
+
+
+def cmd_push(args: argparse.Namespace) -> int:
+    repo = repo_find()
+    print("\n".join(push(repo, args.remote, args.branch, set_upstream=args.set_upstream)))
+    return 0
+
+
+def cmd_pull(args: argparse.Namespace) -> int:
+    repo = repo_find()
+    print("\n".join(pull(repo, args.remote, args.branch)))
+    return 0
+
+
+def cmd_clone(args: argparse.Namespace) -> int:
+    _repo, lines = clone(args.source, args.target)
+    print("\n".join(lines))
+    return 0
+
+
 COMMANDS = {
     "init": cmd_init,
     "cat-file": cmd_cat_file,
@@ -405,6 +477,11 @@ COMMANDS = {
     "rm": cmd_rm,
     "tag": cmd_tag,
     "check-ignore": cmd_check_ignore,
+    "remote": cmd_remote,
+    "fetch": cmd_fetch,
+    "push": cmd_push,
+    "pull": cmd_pull,
+    "clone": cmd_clone,
 }
 
 
