@@ -110,9 +110,9 @@ ML paketleri kurulu değilse `test_ml` içindeki 4 test atlanır (skipped); diğ
 
 | Kişi | Sorumlu olduğu kısımlar | Komutlar |
 | --- | --- | --- |
-| Mustafa | Depo oluşturma, obje deposu, tree'ler, uzak depo | `init`, `hash-object`, `cat-file`, `ls-tree`, `remote`, `clone`, `fetch`, `push`, `pull` |
-| Hamza | Index, staging, ignore, staged diff, makine öğrenmesi | `ls-files`, `add`, `rm`, `check-ignore`, `commit --suggest` |
-| Selim | Commit, geçmiş, ref'ler, dallar, dal değiştirme, etiketler, durum | `commit`, `log`, `rev-parse`, `show-ref`, `branch`, `checkout`, `tag`, `status` |
+| Mustafa Yusuf Curabaz | Depo oluşturma, obje deposu, tree'ler, uzak depo | `init`, `hash-object`, `cat-file`, `ls-tree`, `remote`, `clone`, `fetch`, `push`, `pull` |
+| Hamza Eskiadam | Index, staging, ignore, staged diff, makine öğrenmesi | `ls-files`, `add`, `rm`, `check-ignore`, `commit --suggest` |
+| Selim Kadir Yaşar | Commit, geçmiş, ref'ler, dallar, dal değiştirme, etiketler, durum | `commit`, `log`, `rev-parse`, `show-ref`, `branch`, `checkout`, `tag`, `status` |
 
 Not: Geliştirme sırasında bazı parçalar ekip içinde el değiştirdi, bu yüzden commit geçmişindeki
 yazarlar her zaman yukarıdaki tabloyla birebir örtüşmez. Kesin sorumluluk dağılımı bu tablodur.
