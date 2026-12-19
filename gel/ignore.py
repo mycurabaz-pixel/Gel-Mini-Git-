@@ -1,4 +1,4 @@
-"""`.gelignore`: görmezden gelinecek dosyalar (opsiyonel, Kişi 3).
+"""`.gelignore`: görmezden gelinecek dosyalar (opsiyonel, Hamza).
 
 Deponun kök klasöründeki `.gelignore` dosyası (ve `.gel/info/exclude`), `.gitignore` ile aynı
 kuralların sade bir alt kümesini kullanır:

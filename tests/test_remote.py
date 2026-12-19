@@ -1,4 +1,4 @@
-"""Uzak depo testleri: remote, fetch, push, pull, clone, init --bare (Kişi 4).
+"""Uzak depo testleri: remote, fetch, push, pull, clone, init --bare (Mustafa).
 
 Her test geçici bir klasörde üç depo kurar:
     merkez/   bare depo (gel init --bare)

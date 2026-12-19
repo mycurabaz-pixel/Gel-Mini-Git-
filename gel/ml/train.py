@@ -1,4 +1,4 @@
-"""Commit türü sınıflandırıcısı eğitimi ve değerlendirmesi (Kişi 2 — ML).
+"""Commit türü sınıflandırıcısı eğitimi ve değerlendirmesi (Hamza — ML).
 
 Kullanım:
     python3 -m gel.ml.train --data /tmp/gel_ml_data/dataset.jsonl

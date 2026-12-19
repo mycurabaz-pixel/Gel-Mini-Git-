@@ -141,7 +141,7 @@ def tree_walk(repo: GelRepository, sha: str, prefix: str = "", recursive: bool =
 def tree_to_dict(repo: GelRepository, sha: str) -> dict[str, str]:
     """Tree'yi düz bir sözlüğe açar: {"src/main.py": "<blob sha>", ...}
 
-    status (Kişi 2, HEAD ile index'i karşılaştırma) ve checkout (Kişi 3) bunu kullanır.
+    status (Selim, HEAD ile index'i karşılaştırma) ve checkout (Selim) bunu kullanır.
     """
     return {path: blob for path, _, blob in tree_walk(repo, sha)}
 
@@ -151,7 +151,7 @@ def tree_build(repo: GelRepository | None, entries: list[tuple[str, str, str]]) 
 
     Örnek: [("a.txt", "100644", sha1), ("src/main.py", "100644", sha2)]
       -> src için bir tree, kök için bir tree yazılır.
-    commit (adım 7, Kişi 3) index girdilerini bununla tree'ye çevirir.
+    commit (adım 7, Selim) index girdilerini bununla tree'ye çevirir.
     repo=None ise sadece SHA hesaplanır, diske yazılmaz.
     """
     files: list[GelTreeLeaf] = []

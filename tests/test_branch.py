@@ -1,4 +1,4 @@
-"""Adım 9 testleri: gel branch ve is_ancestor (Kişi 3).
+"""Adım 9 testleri: gel branch ve is_ancestor (Selim).
 
 Çalıştırma (proje kökünden):  py -m unittest tests.test_branch -v
 """

@@ -1,4 +1,4 @@
-"""Dal değiştirme: `gel checkout` (adım 10, Kişi 3).
+"""Dal değiştirme: `gel checkout` (adım 10, Selim).
 
     gel checkout <dal>        dala geçer: çalışma klasörünü ve index'i o dalın son commit'ine eşitler
     gel checkout <commit>     bir commit'e geçer (detached HEAD)
@@ -8,7 +8,7 @@ Kaydedilmemiş değişiklik varsa (staged ya da unstaged) checkout reddedilir. T
 (untracked) dosyalara dokunulmaz; ama hedef commit aynı yola farklı bir dosya yazacaksa
 o dosya kaybolmasın diye checkout yine reddedilir.
 
-Ekip için sözleşme (Kişi 4, pull):
+Ekip için sözleşme (Mustafa, pull):
     from gel.checkout import checkout_tree
     checkout_tree(repo, yeni_commit_sha)   # çalışma klasörünü + index'i günceller, HEAD'e dokunmaz
     ref_create(repo, "refs/heads/main", yeni_commit_sha)   # dalı ondan SONRA ilerletin
@@ -92,7 +92,7 @@ def _check_untracked_conflicts(repo: GelRepository, target: dict[str, tuple[str,
         )
 
 
-# --- Kişi 4 için: çalışma klasörünü bir commit'e eşitle ------------------------
+# --- pull için (Mustafa): çalışma klasörünü bir commit'e eşitle ------------------------
 
 
 def checkout_tree(repo: GelRepository, commit_sha: str) -> None:

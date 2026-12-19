@@ -1,4 +1,4 @@
-"""Adım 7 testleri: index yazma (`index_write`) ve `gel add` (Kişi 2).
+"""Adım 7 testleri: index yazma (`index_write`) ve `gel add` (Hamza).
 
 Çalıştırma (proje kökünden):  python3 -m unittest tests.test_add -v
 """

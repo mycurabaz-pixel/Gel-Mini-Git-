@@ -79,7 +79,7 @@ class GelBlob(GelObject):
         self.blobdata = data
 
 
-# tür adı -> sınıf. Adım 3'te b"commit": GelCommit, adım 4'te b"tree": GelTree eklenecek.
+# tür adı -> sınıf. commit ve tag commits.py'de, tree trees.py'de buraya eklenir.
 OBJECT_TYPES: dict[bytes, type[GelObject]] = {
     b"blob": GelBlob,
 }

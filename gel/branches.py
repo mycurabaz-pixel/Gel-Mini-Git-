@@ -1,4 +1,4 @@
-"""Dallar: `gel branch` (adım 9, Kişi 3).
+"""Dallar: `gel branch` (adım 9, Selim).
 
 Bir dal, .gel/refs/heads/ altındaki küçük bir dosyadır; içinde bir commit SHA'sı yazar:
     .gel/refs/heads/main     -> e995d8e1...

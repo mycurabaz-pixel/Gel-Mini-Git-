@@ -1,4 +1,4 @@
-"""Uzak depolar: `gel remote`, `gel fetch`, `gel push`, `gel pull`, `gel clone` (Kişi 4).
+"""Uzak depolar: `gel remote`, `gel fetch`, `gel push`, `gel pull`, `gel clone` (Mustafa).
 
 Kapsam kararı: uzak depo (remote) bilgisayardaki başka bir klasördür (ör. D:/GelMiniGit/merkez).
 Ağ (http/ssh) yok. Merge kapsam dışı olduğu için push ve pull sadece "fast-forward" yapar:
@@ -17,8 +17,8 @@ Nasıl çalışıyor:
    gelince durur: o commit'in geçmişi de orada vardır.
 2. Eksik objeler dosya olarak kopyalanır. Obje dosyası zaten sıkıştırılmış ve içeriğinin
    SHA'sıyla adlandırılmış olduğu için iki depoda da bayt bayt aynıdır.
-3. Fast-forward kontrolü Kişi 3'ün is_ancestor()'ı ile yapılır.
-4. pull, çalışma klasörünü Kişi 3'ün checkout_tree()'si ile günceller, dalı ondan SONRA ilerletir.
+3. Fast-forward kontrolü Selim'in is_ancestor()'ı ile yapılır.
+4. pull, çalışma klasörünü Selim'in checkout_tree()'si ile günceller, dalı ondan SONRA ilerletir.
 """
 
 from __future__ import annotations

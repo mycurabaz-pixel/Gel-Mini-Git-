@@ -34,7 +34,7 @@ Ekip için sözleşme (adım 7 add/commit, adım 8 status, adım 10 checkout bun
     index = index_read(repo)            # dosya yoksa boş GelIndex
     index.entries                       # yola göre sıralı GelIndexEntry listesi
     index_to_dict(index)                # {"src/main.py": "<blob sha>"}
-Index'i YAZMAK adım 7'de (Kişi 2, `gel add`) eklenecek: index_write(repo, index).
+Index'i YAZMAK (adım 7, Hamza, `gel add`): index_write(repo, index).
 """
 
 from __future__ import annotations
@@ -186,7 +186,7 @@ def index_to_dict(index: GelIndex) -> dict[str, str]:
 
 
 # =============================================================================
-# Adım 7: index yazma ve `gel add` (Kişi 2)
+# Adım 7: index yazma ve `gel add` (Hamza)
 # =============================================================================
 
 
@@ -352,7 +352,7 @@ def index_add(repo: GelRepository, paths: list[str]) -> list[str]:
                 del by_name[rel]
 
             seen_in_dir: set[str] = set()
-            ignore_rules = load_ignore_rules(repo)  # .gelignore (Kişi 3)
+            ignore_rules = load_ignore_rules(repo)  # .gelignore (Hamza)
             for root, dirs, files in os.walk(abs_p):
                 dirs[:] = sorted(
                     d for d in dirs if d != GEL_DIR and os.path.join(root, d) != os.path.join(worktree, GEL_DIR)
@@ -361,7 +361,7 @@ def index_add(repo: GelRepository, paths: list[str]) -> list[str]:
                     full = os.path.join(root, fname)
                     frel = os.path.relpath(full, worktree).replace(os.sep, "/")
                     if frel not in by_name and is_ignored(ignore_rules, frel):
-                        continue  # .gelignore: takip edilmeyen ve görmezden gelinen dosyayı ekleme (Kişi 3)
+                        continue  # .gelignore: takip edilmeyen ve görmezden gelinen dosyayı ekleme (Hamza)
                     seen_in_dir.add(frel)
                     add_single_file(full, frel)
 

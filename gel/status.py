@@ -1,4 +1,4 @@
-"""Depo durumu (`gel status`) ve çalışma klasörü temizlik kontrolü (adım 8, Kişi 2).
+"""Depo durumu (`gel status`) ve çalışma klasörü temizlik kontrolü (adım 8, Selim).
 
 WYAG bölüm 8.5: https://wyag.thb.lt/#the-status-command
 Video: 04:39:10 "status"
@@ -136,7 +136,7 @@ def repo_status(repo: GelRepository) -> RepoStatus:
     # 5. Çalışma klasörü − Index (Untracked files)
     wt_files = _worktree_files(repo)
     untracked = sorted(p for p in wt_files if p not in all_indexed)
-    ignore_rules = load_ignore_rules(repo)  # .gelignore: görmezden gelinenleri listeleme (Kişi 3)
+    ignore_rules = load_ignore_rules(repo)  # .gelignore: görmezden gelinenleri listeleme (Hamza)
     untracked = [p for p in untracked if not is_ignored(ignore_rules, p)]
 
     return RepoStatus(

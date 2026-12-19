@@ -1,4 +1,4 @@
-"""Staged diff ve ML modülü (`gel commit --suggest`) testleri (Kişi 2).
+"""Staged diff ve ML modülü (`gel commit --suggest`) testleri (Hamza).
 
 Çalıştırma (proje kökünden):  python3 -m unittest tests.test_ml -v
 """

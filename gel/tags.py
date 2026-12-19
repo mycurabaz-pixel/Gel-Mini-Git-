@@ -1,4 +1,4 @@
-"""Etiketler: `gel tag` (opsiyonel, Kişi 3).
+"""Etiketler: `gel tag` (opsiyonel, Selim).
 
 Etiket, bir commit'e verilen kalıcı isimdir (ör. "v1.0"). Dalın aksine ilerlemez.
 

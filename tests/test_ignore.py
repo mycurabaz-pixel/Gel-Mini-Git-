@@ -1,4 +1,4 @@
-""".gelignore testleri (opsiyonel, Kişi 3).
+""".gelignore testleri (opsiyonel, Hamza).
 
 Kurallar gerçek git'in .gitignore'uyla karşılaştırılıyor: aynı dosyayı `.gitignore` adıyla
 da yazıp `git check-ignore`'a soruyoruz.

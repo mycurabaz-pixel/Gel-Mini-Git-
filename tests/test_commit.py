@@ -1,6 +1,6 @@
-"""Adım 7 testleri: gel commit (Kişi 3).
+"""Adım 7 testleri: gel commit (Selim).
 
-`gel add` henüz yok (Kişi 2), bu yüzden index'i gerçek git'e doldurtuyoruz,
+Test `gel add`'e bağlı olmasın diye index'i gerçek git'e doldurtuyoruz,
 commit'i gel ile yapıyoruz, sonucu yine gerçek git'e kontrol ettiriyoruz.
 
 Çalıştırma (proje kökünden):  py -m unittest tests.test_commit -v

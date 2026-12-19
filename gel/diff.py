@@ -1,4 +1,4 @@
-"""Staged diff yardımcısı (Kişi 2 — ML modülü ve diğer katmanlar için).
+"""Staged diff yardımcısı (Hamza — ML modülü ve diğer katmanlar için).
 
 HEAD (son commit) ile Index (staging alanı) arasındaki dosya değişikliklerini ve
 birleşik (unified) metin farkını sadece Python standart kütüphanesi (`difflib`)

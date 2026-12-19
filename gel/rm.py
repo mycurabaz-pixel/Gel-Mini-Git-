@@ -1,4 +1,4 @@
-"""Dosyayı takipten çıkarma: `gel rm` (opsiyonel, Kişi 3).
+"""Dosyayı takipten çıkarma: `gel rm` (opsiyonel, Hamza).
 
     gel rm <dosya>...          dosyayı index'ten çıkarır VE diskten siler
     gel rm --cached <dosya>    sadece index'ten çıkarır, dosya diskte kalır (takip edilmeyen olur)

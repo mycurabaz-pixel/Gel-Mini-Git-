@@ -1,4 +1,4 @@
-"""Adım 8 testleri: `gel status` ve çalışma klasörü temizlik kontrolü (Kişi 2).
+"""Adım 8 testleri: `gel status` ve çalışma klasörü temizlik kontrolü (Selim).
 
 Çalıştırma (proje kökünden):  python3 -m unittest tests.test_status -v
 """

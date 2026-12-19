@@ -1,4 +1,4 @@
-"""`gel commit --suggest` için commit türü tahmini ve mesaj taslağı üretimi (Kişi 2 — ML).
+"""`gel commit --suggest` için commit türü tahmini ve mesaj taslağı üretimi (Hamza — ML).
 
 Bağımlılık güvenliği: `scikit-learn` veya `joblib` kurulu değilse nazik `GelError`
 fırlatır; çekirdek `gel` komutları bu dosyaya hiç dokunmaz.

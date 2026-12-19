@@ -1,4 +1,4 @@
-"""gel rm testleri (opsiyonel, Kişi 3).
+"""gel rm testleri (opsiyonel, Hamza).
 
 Çalıştırma (proje kökünden):  py -m unittest tests.test_rm -v
 """

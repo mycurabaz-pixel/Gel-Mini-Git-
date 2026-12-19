@@ -1,4 +1,4 @@
-"""Adım 10 testleri: gel checkout ve checkout_tree (Kişi 3).
+"""Adım 10 testleri: gel checkout ve checkout_tree (Selim).
 
 Bütün zincir gel ile kuruluyor (gel add + gel commit + gel branch), sonuç gerçek git ile
 kontrol ediliyor: checkout'tan sonra `git status --porcelain` boş olmalı.
@@ -212,7 +212,7 @@ class CheckoutTest(CheckoutDepoTesti):
 
 
 class CheckoutTreeTest(CheckoutDepoTesti):
-    """Kişi 4'ün pull'u: dal ileri alınmadan önce çalışma klasörü yeni commit'e eşitlenir."""
+    """pull (Mustafa): dal ileri alınmadan önce çalışma klasörü yeni commit'e eşitlenir."""
 
     def test_pull_benzeri_ileri_alma(self):
         self.iki_dal_kur()

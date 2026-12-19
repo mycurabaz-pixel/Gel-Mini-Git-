@@ -87,21 +87,21 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("-s", "--stage", action="store_true", help="Mod, SHA ve stage ile birlikte")
     p.add_argument("--debug", action="store_true", help="Her dosyanın zaman, boyut, inode bilgileri")
 
-    # gel add <dosya/klasör>...   (adım 7, Kişi 2)
+    # gel add <dosya/klasör>...   (adım 7, Hamza)
     p = sub.add_parser("add", help="Dosyaları index'e (staging) ekler")
     p.add_argument("paths", metavar="yol", nargs="+", help="Eklenecek dosya veya klasörler")
 
-    # gel commit (-m <mesaj> | --suggest)   (adım 7 Kişi 3 + ML Kişi 2)
+    # gel commit (-m <mesaj> | --suggest)   (adım 7 Selim + ML Hamza)
     p = sub.add_parser("commit", help="Index'teki dosyaları yeni bir commit olarak kaydeder")
     g_commit = p.add_mutually_exclusive_group(required=True)
     g_commit.add_argument("-m", dest="message", metavar="mesaj", help="Commit mesajı")
     g_commit.add_argument("--suggest", action="store_true", help="ML modeliyle commit mesajı taslağı öner")
 
-    # gel status [-s]   (adım 8, Kişi 2)
+    # gel status [-s]   (adım 8, Selim)
     p = sub.add_parser("status", help="Çalışma klasörü ve index durumunu gösterir")
     p.add_argument("-s", "--short", action="store_true", help="Kısa biçimde listele")
 
-    # gel branch [-d | -D] [ad] [başlangıç]   (adım 9, Kişi 3)
+    # gel branch [-d | -D] [ad] [başlangıç]   (adım 9, Selim)
     p = sub.add_parser("branch", help="Dalları listeler, oluşturur veya siler")
     g = p.add_mutually_exclusive_group()
     g.add_argument("-d", dest="delete", action="store_true", help="Dalı sil (birleştirilmişse)")
@@ -110,19 +110,19 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("start", metavar="başlangıç", nargs="?", default="HEAD",
                    help="Yeni dalın başlayacağı commit (varsayılan: HEAD)")
 
-    # gel checkout <dal|commit>  /  gel checkout -b <yeni-dal>   (adım 10, Kişi 3)
+    # gel checkout <dal|commit>  /  gel checkout -b <yeni-dal>   (adım 10, Selim)
     p = sub.add_parser("checkout", help="Başka bir dala (veya commit'e) geçer, çalışma klasörünü günceller")
     p.add_argument("-b", dest="new_branch", action="store_true", help="Bu adla yeni dal aç ve ona geç")
     p.add_argument("target", metavar="dal", help="Geçilecek dal (ya da commit); -b ile yeni dalın adı")
 
-    # gel rm [--cached] [-f] [-r] <yol>...   (opsiyonel, Kişi 3)
+    # gel rm [--cached] [-f] [-r] <yol>...   (opsiyonel, Hamza)
     p = sub.add_parser("rm", help="Dosyaları takipten çıkarır (ve diskten siler)")
     p.add_argument("--cached", action="store_true", help="Sadece index'ten çıkar, dosya diskte kalsın")
     p.add_argument("-f", "--force", action="store_true", help="Kaydedilmemiş değişiklik olsa bile sil")
     p.add_argument("-r", dest="recursive", action="store_true", help="Klasörlerin içindekileri de sil")
     p.add_argument("paths", metavar="yol", nargs="+", help="Silinecek dosya veya klasörler")
 
-    # gel tag [-a] [-m mesaj] [ad] [commit]  /  gel tag -d <ad>   (opsiyonel, Kişi 3)
+    # gel tag [-a] [-m mesaj] [ad] [commit]  /  gel tag -d <ad>   (opsiyonel, Selim)
     p = sub.add_parser("tag", help="Etiketleri listeler, oluşturur veya siler")
     p.add_argument("-a", dest="annotated", action="store_true", help="Açıklamalı etiket (-m ile mesaj)")
     p.add_argument("-m", dest="message", metavar="mesaj", help="Etiket mesajı (açıklamalı etiket yapar)")
@@ -130,11 +130,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("name", metavar="ad", nargs="?", help="Etiket adı")
     p.add_argument("target", metavar="commit", nargs="?", default="HEAD", help="Etiketlenecek commit (varsayılan: HEAD)")
 
-    # gel check-ignore <yol>...   (opsiyonel .gelignore, Kişi 3)
+    # gel check-ignore <yol>...   (opsiyonel .gelignore, Hamza)
     p = sub.add_parser("check-ignore", help=".gelignore'a göre görmezden gelinen yolları yazar")
     p.add_argument("paths", metavar="yol", nargs="+", help="Kontrol edilecek yollar")
 
-    # gel remote [-v]  /  gel remote add <ad> <klasör>  /  gel remote remove <ad>   (Kişi 4)
+    # gel remote [-v]  /  gel remote add <ad> <klasör>  /  gel remote remove <ad>   (Mustafa)
     p = sub.add_parser("remote", help="Uzak depoları listeler, ekler veya siler")
     p.add_argument("-v", "--verbose", action="store_true", help="Adresleriyle birlikte listele")
     rsub = p.add_subparsers(dest="remote_command", metavar="<alt komut>")
@@ -144,23 +144,23 @@ def build_parser() -> argparse.ArgumentParser:
     rp = rsub.add_parser("remove", aliases=["rm"], help="Uzak depoyu sil")
     rp.add_argument("name", metavar="ad")
 
-    # gel fetch [uzak]   (Kişi 4)
+    # gel fetch [uzak]   (Mustafa)
     p = sub.add_parser("fetch", help="Uzak depodaki dalları ve objeleri getirir (yerel dallara dokunmaz)")
     p.add_argument("remote", metavar="uzak", nargs="?", default="origin", help="Varsayılan: origin")
 
-    # gel push [-u] [uzak] [dal]   (Kişi 4)
+    # gel push [-u] [uzak] [dal]   (Mustafa)
     p = sub.add_parser("push", help="Dalı uzak depoya gönderir (sadece fast-forward)")
     p.add_argument("-u", "--set-upstream", dest="set_upstream", action="store_true",
                    help="Bu dal bundan sonra o uzak dalı takip etsin")
     p.add_argument("remote", metavar="uzak", nargs="?", help="Varsayılan: takip edilen ya da origin")
     p.add_argument("branch", metavar="dal", nargs="?", help="Varsayılan: şu anki dal")
 
-    # gel pull [uzak] [dal]   (Kişi 4)
+    # gel pull [uzak] [dal]   (Mustafa)
     p = sub.add_parser("pull", help="fetch + şu anki dalı fast-forward ile günceller")
     p.add_argument("remote", metavar="uzak", nargs="?", help="Varsayılan: takip edilen ya da origin")
     p.add_argument("branch", metavar="dal", nargs="?", help="Uzaktaki dal (varsayılan: aynı ad)")
 
-    # gel clone <kaynak> [hedef]   (Kişi 4)
+    # gel clone <kaynak> [hedef]   (Mustafa)
     p = sub.add_parser("clone", help="Bir depoyu yeni bir klasöre kopyalar")
     p.add_argument("source", metavar="kaynak", help="Kopyalanacak depo klasörü")
     p.add_argument("target", metavar="hedef", nargs="?", help="Yeni klasör (varsayılan: kaynağın adı)")

@@ -27,7 +27,7 @@ class GelRepository:
     """Bir gel deposu: çalışma klasörü (worktree) + içindeki .gel klasörü."""
 
     def __init__(self, path: str, force: bool = False, bare: bool = False):
-        # bare=True: çalışma klasörü olmayan depo (uzak depo / "merkez" için, Kişi 4).
+        # bare=True: çalışma klasörü olmayan depo (uzak depo / "merkez" için, Mustafa).
         # Bu durumda `path` doğrudan .gel'in içeriğidir (HEAD, objects/, refs/ orada durur).
         self.bare = bare
         if bare:
@@ -104,7 +104,7 @@ def repo_file(repo: GelRepository, *path: str, mkdir: bool = False) -> str | Non
 def repo_config_write(repo: GelRepository) -> None:
     """repo.conf'taki ayarları .gel/config dosyasına geri yazar.
 
-    Kullanım (ör. `gel remote add`, Kişi 4):
+    Kullanım (ör. `gel remote add`, Mustafa):
         repo.conf['remote "origin"'] = {"url": "D:/merkez", "fetch": "+refs/heads/*:refs/remotes/origin/*"}
         repo_config_write(repo)
     """
@@ -181,7 +181,7 @@ def repo_create(path: str, bare: bool = False) -> GelRepository:
 def repo_open(path: str) -> GelRepository:
     """`path`teki depoyu açar: içinde .gel varsa normal depo, yoksa bare depo olarak dener.
 
-    Uzak depoyu (remote) açmak için kullanılır (Kişi 4). Yukarı klasörlere çıkmaz.
+    Uzak depoyu (remote) açmak için kullanılır (Mustafa). Yukarı klasörlere çıkmaz.
     """
     if os.path.isdir(os.path.join(path, GEL_DIR)):
         return GelRepository(path)

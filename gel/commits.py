@@ -129,7 +129,7 @@ class GelTag(GelCommit):
         tagger Ad <e@posta> 1767592984 +0300
 
         mesaj
-    WYAG 7.2–7.3. `gel tag` komutu opsiyonel (Kişi 3); okuma burada.
+    WYAG 7.2–7.3. `gel tag` komutu opsiyonel (Selim); okuma burada.
     """
 
     fmt = b"tag"
@@ -214,7 +214,7 @@ def format_commit_oneline(sha: str, c: GelCommit) -> str:
 
 
 # =============================================================================
-# Adım 7: commit oluşturma (Kişi 3)
+# Adım 7: commit oluşturma (Selim)
 # =============================================================================
 # `gel commit -m "mesaj"` şunları yapar:
 #   1. index'i oku (bir sonraki commit'e girecek dosyaların listesi)
@@ -321,9 +321,9 @@ def commit_create(repo: GelRepository, message: str) -> str:
 
 
 # =============================================================================
-# Ancestor kontrolü (Kişi 3)
+# Ancestor kontrolü (Selim)
 # =============================================================================
-# Kullananlar: `gel branch -d` (dal birleştirilmiş mi?), Kişi 4'ün push/pull'u
+# Kullananlar: `gel branch -d` (dal birleştirilmiş mi?), Mustafa'nın push/pull'u
 # (fast-forward mu?): is_ancestor(repo, uzak_sha, yerel_sha)
 
 

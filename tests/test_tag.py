@@ -1,4 +1,4 @@
-"""gel tag testleri (opsiyonel, Kişi 3).
+"""gel tag testleri (opsiyonel, Selim).
 
 Çalıştırma (proje kökünden):  py -m unittest tests.test_tag -v
 """
