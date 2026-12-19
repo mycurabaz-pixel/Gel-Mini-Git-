@@ -108,7 +108,7 @@ def repo_config_write(repo: GelRepository) -> None:
         repo.conf['remote "origin"'] = {"url": "D:/merkez", "fetch": "+refs/heads/*:refs/remotes/origin/*"}
         repo_config_write(repo)
     """
-    with open(repo_file(repo, "config"), "w", encoding="utf-8") as f:
+    with open(repo_file(repo, "config"), "w", encoding="utf-8", newline="\n") as f:
         repo.conf.write(f)
 
 
@@ -150,12 +150,12 @@ def repo_create(path: str, bare: bool = False) -> GelRepository:
     repo_dir(repo, "refs", "heads", mkdir=True)
 
     # .gel/description
-    with open(repo_file(repo, "description"), "w") as f:
+    with open(repo_file(repo, "description"), "w", encoding="utf-8", newline="\n") as f:
         f.write("Unnamed repository; edit this file 'description' to name the repository.\n")
 
     # .gel/HEAD: henüz commit yok, ama HEAD 'main' dalını gösteriyor.
     # (WYAG 'master' kullanır; biz 'main' kullanıyoruz.)
-    with open(repo_file(repo, "HEAD"), "w") as f:
+    with open(repo_file(repo, "HEAD"), "w", encoding="ascii", newline="\n") as f:
         f.write("ref: refs/heads/main\n")
 
     if bare:
@@ -166,7 +166,7 @@ def repo_create(path: str, bare: bool = False) -> GelRepository:
     # .gel/info/exclude: gerçek git bunu ignore listesi olarak okur.
     # .gel'i yazarız ki `git --git-dir=.gel status` kendi klasörümüzü
     # "takip edilmeyen dosya" diye göstermesin.
-    with open(repo_file(repo, "info", "exclude", mkdir=True), "w") as f:
+    with open(repo_file(repo, "info", "exclude", mkdir=True), "w", encoding="utf-8", newline="\n") as f:
         f.write(f"{GEL_DIR}/\n")
 
     # .gel/config
